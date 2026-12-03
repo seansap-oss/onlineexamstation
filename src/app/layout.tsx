@@ -1,23 +1,10 @@
 import type { Metadata } from "next";
-import { Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 
-const plusJakarta = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  variable: "--font-plus-jakarta",
-  weight: ["400", "500", "600", "700", "800"],
-});
-
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ["latin"],
-  variable: "--font-jetbrains-mono",
-  weight: ["400", "500", "600", "700"],
-});
-
 export const metadata: Metadata = {
-  title: "OnlineExamStation — Next-Gen AI Exam, Proctoring & Coaching Platform",
+  title: "OnlineExamStation — Online Testing, AI Grading & Assessment Platform",
   description:
-    "Create AI-powered online exams, AI-proctored tests, branded student portals, live classes, and instant analytics in minutes.",
+    "Create multiple-choice and essay exams from PDFs or notes, run timed proctored tests in any language, and deliver instant scorecards and certificates.",
 };
 
 export default function RootLayout({
@@ -26,8 +13,19 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${plusJakarta.variable} ${jetbrainsMono.variable}`}>
-      <body className="font-sans antialiased text-slate-900 bg-[#f8faff] selection:bg-indigo-600 selection:text-white">
+    <html lang="en">
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link
+          rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+        />
+      </head>
+      <body
+        className="antialiased text-slate-900 bg-[#faf9f6] selection:bg-indigo-600 selection:text-white"
+        style={{ fontFamily: "'Plus Jakarta Sans', system-ui, -apple-system, sans-serif" }}
+      >
         {children}
       </body>
     </html>
