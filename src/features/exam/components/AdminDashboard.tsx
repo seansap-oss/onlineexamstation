@@ -138,6 +138,7 @@ export function AdminDashboard() {
       published: true,
       priceInr: 0,
       priceUsd: 0,
+      priceEur: 0,
       isFree: true,
       scheduledLabel: "Published Now",
       bannerGradient: "from-indigo-600 via-violet-600 to-cyan-500",
@@ -433,8 +434,11 @@ export function AdminDashboard() {
                         className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white"
                       >
                         <option value="Custom">Custom Institute Test</option>
-                        <option value="Engineering (JEE)">Engineering (JEE / IOE / ECAT)</option>
-                        <option value="Civil Services">Civil Services (UPSC / Lok Sewa / BCS)</option>
+                        <option value="Engineering (JEE)">Engineering (JEE)</option>
+                        <option value="Medical (NEET)">Medical (NEET)</option>
+                        <option value="Civil Services (UPSC)">Civil Services (UPSC)</option>
+                        <option value="Banking & SSC">Banking &amp; SSC</option>
+                        <option value="State / Board (MPSC · MBSE)">State / Board (MPSC · MBSE)</option>
                         <option value="Corporate Hiring">Corporate Hiring</option>
                         <option value="School Olympiad">School Olympiad</option>
                       </select>
@@ -846,6 +850,120 @@ export function AdminDashboard() {
                     <div className="text-xs font-bold text-slate-900">{preset.label}</div>
                   </button>
                 ))}
+              </div>
+
+              {/* Default Currency & Plan Pricing Control */}
+              <div className="pt-4 border-t border-slate-200 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <div className="text-sm font-extrabold text-slate-900">
+                      Global Currency &amp; Plan Pricing Control
+                    </div>
+                    <div className="text-xs text-slate-500">
+                      Set the default currency shown on Pricing &amp; Student Storefront (`USD`, `EUR`, or `INR`).
+                    </div>
+                  </div>
+                  <div className="inline-flex rounded-xl bg-slate-100 p-1">
+                    {(["USD", "EUR", "INR"] as const).map((cur) => (
+                      <button
+                        key={cur}
+                        type="button"
+                        onClick={() => {
+                          updateBranding({ defaultCurrency: cur });
+                          showToast(`Default currency switched to ${cur}!`);
+                        }}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-bold ${
+                          branding.defaultCurrency === cur
+                            ? "bg-[#0E172E] text-white"
+                            : "text-slate-600 hover:text-slate-900"
+                        }`}
+                      >
+                        {cur}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
+                  <div>
+                    <label className="block font-bold text-slate-600 mb-1">Growth ($ USD)</label>
+                    <input
+                      type="number"
+                      value={branding.planPricing.growthUsd}
+                      onChange={(e) =>
+                        updateBranding({
+                          planPricing: { ...branding.planPricing, growthUsd: Number(e.target.value) || 0 },
+                        })
+                      }
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 font-bold"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-bold text-slate-600 mb-1">Growth (€ EUR)</label>
+                    <input
+                      type="number"
+                      value={branding.planPricing.growthEur}
+                      onChange={(e) =>
+                        updateBranding({
+                          planPricing: { ...branding.planPricing, growthEur: Number(e.target.value) || 0 },
+                        })
+                      }
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 font-bold"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-bold text-slate-600 mb-1">Growth (₹ INR)</label>
+                    <input
+                      type="number"
+                      value={branding.planPricing.growthInr}
+                      onChange={(e) =>
+                        updateBranding({
+                          planPricing: { ...branding.planPricing, growthInr: Number(e.target.value) || 0 },
+                        })
+                      }
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 font-bold"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-bold text-slate-600 mb-1">Institution ($ USD)</label>
+                    <input
+                      type="number"
+                      value={branding.planPricing.proUsd}
+                      onChange={(e) =>
+                        updateBranding({
+                          planPricing: { ...branding.planPricing, proUsd: Number(e.target.value) || 0 },
+                        })
+                      }
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 font-bold"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-bold text-slate-600 mb-1">Institution (€ EUR)</label>
+                    <input
+                      type="number"
+                      value={branding.planPricing.proEur}
+                      onChange={(e) =>
+                        updateBranding({
+                          planPricing: { ...branding.planPricing, proEur: Number(e.target.value) || 0 },
+                        })
+                      }
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 font-bold"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-bold text-slate-600 mb-1">Institution (₹ INR)</label>
+                    <input
+                      type="number"
+                      value={branding.planPricing.proInr}
+                      onChange={(e) =>
+                        updateBranding({
+                          planPricing: { ...branding.planPricing, proInr: Number(e.target.value) || 0 },
+                        })
+                      }
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 font-bold"
+                    />
+                  </div>
+                </div>
               </div>
 
               <div className="pt-2 flex items-center justify-between border-t border-slate-100">

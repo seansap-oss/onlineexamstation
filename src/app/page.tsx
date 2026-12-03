@@ -18,18 +18,26 @@ import { BrandHeader } from "@/components/BrandHeader";
 import { CheckoutModal } from "@/components/CheckoutModal";
 import { useExamStationStore } from "@/features/exam/store/useExamStationStore";
 
+import type { CurrencyCode } from "@/features/exam/types";
+
 interface SelectedPlan {
   id: string;
   title: string;
   inr: number;
   usd: number;
+  eur: number;
   tier: "free" | "growth" | "pro";
 }
 
 export default function HomePage() {
-  const [currency, setCurrency] = useState<"USD" | "INR">("USD");
+  const branding = useExamStationStore((s) => s.branding);
+  const [currency, setCurrency] = useState<CurrencyCode>(branding.defaultCurrency || "USD");
   const [selectedPlan, setSelectedPlan] = useState<SelectedPlan | null>(null);
   const [bannerToast, setBannerToast] = useState<string | null>(null);
+
+  React.useEffect(() => {
+    if (branding.defaultCurrency) setCurrency(branding.defaultCurrency);
+  }, [branding.defaultCurrency]);
 
   const exams = useExamStationStore((s) => s.exams);
   const questions = useExamStationStore((s) => s.questions);
@@ -88,6 +96,7 @@ export default function HomePage() {
       desc: "For individual teachers and small classes trying online testing.",
       inr: 0,
       usd: 0,
+      eur: 0,
       period: "/forever",
       highlight: false,
       features: [
@@ -102,8 +111,9 @@ export default function HomePage() {
       tier: "growth" as const,
       name: "Academy Growth",
       desc: "For coaching centers, test-prep tutors, and growing schools.",
-      inr: 2499,
-      usd: 29,
+      inr: branding.planPricing.growthInr,
+      usd: branding.planPricing.growthUsd,
+      eur: branding.planPricing.growthEur,
       period: "/month",
       highlight: true,
       features: [
@@ -118,8 +128,9 @@ export default function HomePage() {
       tier: "pro" as const,
       name: "Institution",
       desc: "For universities, large academies, and corporate training teams.",
-      inr: 6499,
-      usd: 79,
+      inr: branding.planPricing.proInr,
+      usd: branding.planPricing.proUsd,
+      eur: branding.planPricing.proEur,
       period: "/month",
       highlight: false,
       features: [
@@ -151,6 +162,8 @@ export default function HomePage() {
           title={`${selectedPlan.title} Plan`}
           priceInr={selectedPlan.inr}
           priceUsd={selectedPlan.usd}
+          priceEur={selectedPlan.eur}
+          initialCurrency={currency}
           onSuccess={() => {
             const credits = selectedPlan.tier === "pro" ? 5000 : 1500;
             updateAiRouter({ planTier: selectedPlan.tier, monthlyCreditLimit: credits, creditsUsed: 0 });
@@ -382,32 +395,33 @@ export default function HomePage() {
       </section>
 
       {/* Clean Pricing */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 py-16 w-full">
+      <section id="pricing" className="max-w-7xl mx-auto px-4 sm:px-6 py-16 w-full scroll-mt-16">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
           <div>
             <h2 className="text-2xl sm:text-3xl font-semibold text-slate-950 tracking-tight">
               Simple, transparent plans
             </h2>
-            <p className="mt-1 text-sm text-slate-600">Start free today. Upgrade when your student roster grows.</p>
+            <p className="mt-1 text-sm text-slate-600">Switch between USD ($), EUR (€), and INR (₹) anytime.</p>
           </div>
 
           <div className="inline-flex rounded-md bg-white border border-slate-200 p-1 self-start">
-            <button
-              onClick={() => setCurrency("USD")}
-              className={`px-3.5 py-1.5 rounded text-xs font-bold ${
-                currency === "USD" ? "bg-[#0E172E] text-white" : "text-slate-600"
-              }`}
-            >
-              USD ($)
-            </button>
-            <button
-              onClick={() => setCurrency("INR")}
-              className={`px-3.5 py-1.5 rounded text-xs font-bold ${
-                currency === "INR" ? "bg-[#0E172E] text-white" : "text-slate-600"
-              }`}
-            >
-              INR (₹)
-            </button>
+            {(
+              [
+                { code: "USD", label: "USD ($)" },
+                { code: "EUR", label: "EUR (€)" },
+                { code: "INR", label: "INR (₹)" },
+              ] as const
+            ).map((c) => (
+              <button
+                key={c.code}
+                onClick={() => setCurrency(c.code)}
+                className={`px-3.5 py-1.5 rounded text-xs font-bold ${
+                  currency === c.code ? "bg-[#0E172E] text-white" : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                {c.label}
+              </button>
+            ))}
           </div>
         </div>
 
@@ -434,7 +448,11 @@ export default function HomePage() {
 
                 <div className="mt-5 flex items-baseline gap-1">
                   <span className="text-4xl font-bold">
-                    {currency === "USD" ? `$${plan.usd}` : `₹${plan.inr.toLocaleString("en-IN")}`}
+                    {currency === "USD"
+                      ? `$${plan.usd}`
+                      : currency === "EUR"
+                        ? `€${plan.eur}`
+                        : `₹${plan.inr.toLocaleString("en-IN")}`}
                   </span>
                   <span className={`text-sm ${plan.highlight ? "text-slate-400" : "text-slate-500"}`}>{plan.period}</span>
                 </div>
@@ -464,6 +482,7 @@ export default function HomePage() {
                       title: plan.name,
                       inr: plan.inr,
                       usd: plan.usd,
+                      eur: plan.eur,
                       tier: plan.tier,
                     })
                   }

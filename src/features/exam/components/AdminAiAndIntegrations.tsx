@@ -301,6 +301,7 @@ export function AiStudioSection({
         published: true,
         priceInr: 0,
         priceUsd: 0,
+        priceEur: 0,
         isFree: true,
         scheduledLabel: "Instant AI Publish",
         bannerGradient: "from-fuchsia-600 via-violet-600 to-cyan-500",

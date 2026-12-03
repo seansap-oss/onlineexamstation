@@ -23,10 +23,13 @@ export async function POST(req: Request) {
 
     const body = await req.json();
     const stripe = new Stripe(secret);
-    const amountUsd = Math.max(1, Number(body.amountUsd || 19));
+    const currency = (["usd", "eur", "inr"].includes(String(body.currency || "").toLowerCase())
+      ? String(body.currency).toLowerCase()
+      : "usd") as "usd" | "eur" | "inr";
+    const baseAmount = Math.max(1, Number(body.amount || body.amountUsd || 19));
     const couponCode = String(body.couponCode || "").trim().toUpperCase();
     const discountPct = COUPONS[couponCode] || 0;
-    const finalUsd = Math.max(1, Math.round(amountUsd * (1 - discountPct / 100)));
+    const finalAmount = Math.max(1, Math.round(baseAmount * (1 - discountPct / 100)));
     const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://onlineexamstation.vercel.app";
 
     const session = await stripe.checkout.sessions.create({
@@ -35,12 +38,12 @@ export async function POST(req: Request) {
       line_items: [
         {
           price_data: {
-            currency: "usd",
+            currency,
             product_data: {
               name: String(body.title || "OnlineExamStation Plan / Test Series"),
               description: couponCode ? `Coupon applied: ${couponCode} (${discountPct}% off)` : undefined,
             },
-            unit_amount: finalUsd * 100,
+            unit_amount: finalAmount * 100,
           },
           quantity: 1,
         },
@@ -61,8 +64,8 @@ export async function POST(req: Request) {
         gateway_order_id: session.id,
         item_type: String(body.itemType || "bundle_purchase"),
         item_id: String(body.itemId || ""),
-        amount: finalUsd,
-        currency: "USD",
+        amount: finalAmount,
+        currency: currency.toUpperCase(),
         coupon_code: couponCode || null,
         status: "created",
       });

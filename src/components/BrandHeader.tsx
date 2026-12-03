@@ -51,6 +51,7 @@ export function BrandHeader({ whiteLabelMode = false }: { whiteLabelMode?: boole
   ];
 
   const rightNav = [
+    { href: "/#pricing", label: "Pricing" },
     { href: "/admin", label: "Admin Studio" },
     { href: "/portal", label: "Student Portal" },
     { href: "/login", label: "Sign In" },

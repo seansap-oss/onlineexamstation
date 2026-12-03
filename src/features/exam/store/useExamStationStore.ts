@@ -124,22 +124,13 @@ export const useExamStationStore = create<ExamStationState>()(
           creditsUsed: 25,
           tokensEstimated: 1420,
         },
-        {
-          id: "ai-log-2",
-          timestamp: "2026-12-03 11:05",
-          provider: "ollama",
-          model: "qwen2.5:14b",
-          action: "Translate Paper -> Nepali (0 credits)",
-          creditsUsed: 0,
-          tokensEstimated: 1850,
-        },
       ],
       salesOrders: [
         {
           id: "ord-1001",
           timestamp: "2026-12-02 15:20",
           buyerEmail: "aarav.sharma@student.edu",
-          itemTitle: "JEE Main + Advanced 2027 Rank Booster",
+          itemTitle: "JEE Main + Advanced Rank Booster",
           gateway: "razorpay",
           amount: 1499,
           currency: "INR",
@@ -149,7 +140,7 @@ export const useExamStationStore = create<ExamStationState>()(
           id: "ord-1002",
           timestamp: "2026-12-03 09:45",
           buyerEmail: "director@globalprep.org",
-          itemTitle: "Coaching Growth Plan (Monthly)",
+          itemTitle: "Academy Growth Plan (Monthly)",
           gateway: "stripe",
           amount: 29,
           currency: "USD",
@@ -383,6 +374,6 @@ export const useExamStationStore = create<ExamStationState>()(
           unlockedBundleIds: ["bundle-jee"],
         }),
     }),
-    { name: "onlineexamstation_workspace_v2" }
+    { name: "onlineexamstation_workspace_v3" }
   )
 );

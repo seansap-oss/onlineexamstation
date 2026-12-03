@@ -3,6 +3,17 @@ import type { AiProviderId } from "@/lib/ai/providers";
 export type QuestionType = "mcq" | "multi" | "numerical" | "subjective";
 export type DifficultyLevel = "Easy" | "Medium" | "Hard";
 export type ProctoringMode = "Off" | "Standard" | "Strict AI";
+export type CurrencyCode = "USD" | "EUR" | "INR";
+
+export type ExamCategory =
+  | "Engineering (JEE)"
+  | "Medical (NEET)"
+  | "Civil Services (UPSC)"
+  | "Banking & SSC"
+  | "State / Board (MPSC · MBSE)"
+  | "Corporate Hiring"
+  | "School Olympiad"
+  | "Custom";
 
 export interface QuestionTranslation {
   prompt: string;
@@ -32,7 +43,7 @@ export interface Exam {
   id: string;
   title: string;
   subtitle: string;
-  category: "Engineering (JEE)" | "Civil Services" | "Corporate Hiring" | "School Olympiad" | "Custom";
+  category: ExamCategory;
   durationMinutes: number;
   passingPercent: number;
   proctoringMode: ProctoringMode;
@@ -41,6 +52,7 @@ export interface Exam {
   published: boolean;
   priceInr: number;
   priceUsd: number;
+  priceEur: number;
   isFree: boolean;
   scheduledLabel: string;
   bannerGradient: string;
@@ -111,11 +123,12 @@ export interface CourseBundle {
   id: string;
   title: string;
   subtitle: string;
-  category: string;
+  category: ExamCategory;
   testsCount: number;
   videosCount: number;
   priceInr: number;
   priceUsd: number;
+  priceEur: number;
   originalInr: number;
   accentGradient: string;
   features: string[];
@@ -137,6 +150,15 @@ export interface LiveClassSession {
   videoUrl?: string;
 }
 
+export interface PlanPricingConfig {
+  growthUsd: number;
+  growthEur: number;
+  growthInr: number;
+  proUsd: number;
+  proEur: number;
+  proInr: number;
+}
+
 export interface InstituteBranding {
   instituteName: string;
   tagline: string;
@@ -145,6 +167,8 @@ export interface InstituteBranding {
   themePreset: "indigo-cyan" | "violet-rose" | "emerald-teal" | "amber-orange";
   supportEmail: string;
   enablePaymentGateway: boolean;
+  defaultCurrency: CurrencyCode;
+  planPricing: PlanPricingConfig;
   activeCoupons: Record<string, number>;
 }
 
@@ -165,7 +189,7 @@ export interface SalesOrder {
   itemTitle: string;
   gateway: "razorpay" | "stripe" | "demo";
   amount: number;
-  currency: "INR" | "USD";
+  currency: CurrencyCode;
   couponCode?: string;
   status: "paid" | "sandbox_paid";
 }

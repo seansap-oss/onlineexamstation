@@ -24,9 +24,20 @@ import {
 import { BrandHeader } from "@/components/BrandHeader";
 import { CheckoutModal } from "@/components/CheckoutModal";
 import { useExamStationStore } from "../store/useExamStationStore";
-import type { CourseBundle, LiveClassSession } from "../types";
+import type { CourseBundle, CurrencyCode, ExamCategory, LiveClassSession } from "../types";
 
 type PortalTab = "exams" | "store" | "classes" | "results";
+
+const PORTAL_CATEGORIES: Array<{ id: "ALL" | ExamCategory; label: string }> = [
+  { id: "ALL", label: "All Exams (Full Access)" },
+  { id: "Medical (NEET)", label: "Medical (NEET)" },
+  { id: "Engineering (JEE)", label: "Engineering (JEE)" },
+  { id: "Civil Services (UPSC)", label: "UPSC / Civil Services" },
+  { id: "Banking & SSC", label: "Banking & SSC" },
+  { id: "State / Board (MPSC · MBSE)", label: "State / MPSC / MBSE" },
+  { id: "Corporate Hiring", label: "Corporate Hiring" },
+  { id: "School Olympiad", label: "School & Olympiads" },
+];
 
 export function StudentPortal() {
   const searchParams = useSearchParams();
@@ -59,10 +70,16 @@ export function StudentPortal() {
     }
   }, [searchParams, unlockBundle]);
 
+  const [selectedCategory, setSelectedCategory] = useState<"ALL" | ExamCategory>("ALL");
+  const [storeCurrency, setStoreCurrency] = useState<CurrencyCode>(branding.defaultCurrency || "USD");
   const [couponInput, setCouponInput] = useState("");
   const [appliedCoupon, setAppliedCoupon] = useState<{ code: string; discount: number } | null>(null);
   const [checkoutBundle, setCheckoutBundle] = useState<CourseBundle | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (branding.defaultCurrency) setStoreCurrency(branding.defaultCurrency);
+  }, [branding.defaultCurrency]);
 
   const [activeClass, setActiveClass] = useState<LiveClassSession | null>(null);
   const [handRaised, setHandRaised] = useState(false);
@@ -95,7 +112,12 @@ export function StudentPortal() {
     setChatMsg("");
   }
 
-  const publishedExams = exams.filter((e) => e.published);
+  const publishedExams = exams.filter(
+    (e) => e.published && (selectedCategory === "ALL" || e.category === selectedCategory)
+  );
+  const filteredBundles = bundles.filter(
+    (b) => selectedCategory === "ALL" || b.category === selectedCategory
+  );
 
   return (
     <div className="min-h-screen bg-aurora-mesh flex flex-col">
@@ -117,6 +139,8 @@ export function StudentPortal() {
           title={checkoutBundle.title}
           priceInr={checkoutBundle.priceInr}
           priceUsd={checkoutBundle.priceUsd}
+          priceEur={checkoutBundle.priceEur}
+          initialCurrency={storeCurrency}
           onSuccess={() => {
             unlockBundle(checkoutBundle.id);
             notify(`Purchased & unlocked "${checkoutBundle.title}"!`);
@@ -163,6 +187,44 @@ export function StudentPortal() {
             })}
           </div>
         </div>
+
+        {/* Exam Goal / Category Selector */}
+        {(activeTab === "exams" || activeTab === "store") && (
+          <div className="bg-white rounded-2xl border border-slate-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-xs font-extrabold uppercase tracking-wider text-slate-500 mr-2">
+                Exam Goal:
+              </span>
+              {PORTAL_CATEGORIES.map((cat) => (
+                <button
+                  key={cat.id}
+                  onClick={() => setSelectedCategory(cat.id)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
+                    selectedCategory === cat.id
+                      ? "bg-[#0E172E] text-white"
+                      : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                  }`}
+                >
+                  {cat.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="inline-flex rounded-lg bg-slate-100 p-0.5 self-start shrink-0">
+              {(["USD", "EUR", "INR"] as const).map((cur) => (
+                <button
+                  key={cur}
+                  onClick={() => setStoreCurrency(cur)}
+                  className={`px-2.5 py-1 rounded text-[11px] font-bold ${
+                    storeCurrency === cur ? "bg-white text-slate-900 shadow-sm" : "text-slate-600"
+                  }`}
+                >
+                  {cur}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
 
         {activeTab === "exams" && (
           <div className="grid md:grid-cols-2 gap-6">
@@ -252,7 +314,7 @@ export function StudentPortal() {
             </div>
 
             <div className="grid md:grid-cols-2 gap-6">
-              {bundles.map((b) => {
+              {filteredBundles.map((b) => {
                 const owned = unlockedBundleIds.includes(b.id);
                 const finalInr = appliedCoupon
                   ? Math.round(b.priceInr * (1 - appliedCoupon.discount / 100))
@@ -260,6 +322,16 @@ export function StudentPortal() {
                 const finalUsd = appliedCoupon
                   ? Math.round(b.priceUsd * (1 - appliedCoupon.discount / 100))
                   : b.priceUsd;
+                const finalEur = appliedCoupon
+                  ? Math.round(b.priceEur * (1 - appliedCoupon.discount / 100))
+                  : b.priceEur;
+
+                const displayPrice =
+                  storeCurrency === "EUR"
+                    ? `€${finalEur}`
+                    : storeCurrency === "INR"
+                      ? `₹${finalInr}`
+                      : `$${finalUsd}`;
 
                 return (
                   <div key={b.id} className="glass-card rounded-3xl overflow-hidden shadow-sm flex flex-col">
@@ -286,9 +358,10 @@ export function StudentPortal() {
 
                       <div className="pt-4 border-t border-slate-100 flex items-center justify-between">
                         <div>
-                          <span className="text-2xl font-extrabold text-slate-900">₹{finalInr}</span>
-                          <span className="ml-2 text-xs font-bold text-cyan-700">/ ${finalUsd}</span>
-                          <span className="ml-2 text-xs line-through text-slate-400">₹{b.originalInr}</span>
+                          <span className="text-2xl font-extrabold text-slate-900">{displayPrice}</span>
+                          <span className="ml-2 text-xs text-slate-400">
+                            ({storeCurrency})
+                          </span>
                         </div>
                         {owned ? (
                           <span className="px-4 py-2 rounded-xl bg-emerald-100 text-emerald-700 text-xs font-extrabold">
