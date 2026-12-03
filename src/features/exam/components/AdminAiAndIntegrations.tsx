@@ -8,6 +8,7 @@ import {
   Cpu,
   Database,
   ExternalLink,
+  FileUp,
   Globe,
   IndianRupee,
   KeyRound,
@@ -58,10 +59,35 @@ export function AiStudioSection({
   const [aiError, setAiError] = useState<string | null>(null);
   const [aiPreview, setAiPreview] = useState<Question[]>([]);
 
+  // PDF Upload State
+  const [pdfMeta, setPdfMeta] = useState<{ fileName: string; pages: number; charCount: number } | null>(null);
+  const [pdfUploading, setPdfUploading] = useState(false);
+
   // Global Exam Translator State
   const [translateExamId, setTranslateExamId] = useState(exams[0]?.id || "");
   const [translateLangCode, setTranslateLangCode] = useState("ne");
   const [translating, setTranslating] = useState(false);
+
+  async function handlePdfUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setAiError(null);
+    setPdfUploading(true);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const res = await fetch("/api/ai/parse-pdf", { method: "POST", body: fd });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Could not read file.");
+      setAiNotes(data.text || "");
+      setPdfMeta({ fileName: data.fileName, pages: data.pages, charCount: data.charCount });
+      onToast(`Extracted ${data.charCount} characters from ${data.fileName} (${data.pages} pages).`);
+    } catch (err) {
+      setAiError(err instanceof Error ? err.message : "PDF upload failed.");
+    } finally {
+      setPdfUploading(false);
+    }
+  }
 
   const creditsRemaining = Math.max(0, aiRouter.monthlyCreditLimit - aiRouter.creditsUsed);
   const creditPercent = Math.min(100, Math.round((aiRouter.creditsUsed / Math.max(1, aiRouter.monthlyCreditLimit)) * 100));
@@ -284,6 +310,11 @@ export function AiStudioSection({
         totalRegistered: 50,
       };
       createExam(created);
+      fetch("/api/exams", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ exam: created, questions: aiPreview }),
+      }).catch(() => {});
       onToast(`Saved & published "${created.title}"!`);
       onSwitchTab("exams");
     } else {
@@ -443,9 +474,26 @@ export function AiStudioSection({
         </div>
 
         <div>
-          <label className="block text-xs font-bold text-slate-600 mb-1">
-            Paste Syllabus, Study Notes, or Exam Topic
-          </label>
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <label className="block text-xs font-bold text-slate-600">
+              Upload a PDF / Notes File OR Paste Syllabus Below
+            </label>
+            <label className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 text-xs font-bold cursor-pointer">
+              <FileUp className="w-3.5 h-3.5" />
+              <span>{pdfUploading ? "Extracting PDF..." : "Upload PDF / TXT File"}</span>
+              <input
+                type="file"
+                accept=".pdf,.txt,.md"
+                onChange={handlePdfUpload}
+                className="hidden"
+              />
+            </label>
+          </div>
+          {pdfMeta && (
+            <div className="mb-2 rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2 text-xs font-semibold text-emerald-800">
+              Loaded PDF: <strong>{pdfMeta.fileName}</strong> ({pdfMeta.pages} pages · {pdfMeta.charCount} chars extracted) — ready to generate exam!
+            </div>
+          )}
           <textarea
             rows={4}
             value={aiNotes}

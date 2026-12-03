@@ -21,8 +21,46 @@ import { downloadScorecardPdf } from "../utils/pdfCertificate";
 import type { Question } from "../types";
 
 export function ResultAnalyticsView({ attemptId }: { attemptId: string }) {
-  const { branding, attempts, exams, questions } = useExamStationStore();
+  const { branding, attempts, exams, questions, aiRouter } = useExamStationStore();
   const [filter, setFilter] = useState<"all" | "correct" | "wrong" | "unattempted">("all");
+  const [essayGrades, setEssayGrades] = useState<
+    Record<
+      string,
+      {
+        score: number;
+        maxScore: number;
+        feedback: string;
+        strengths: string[];
+        improvements: string[];
+        gradedBy: string;
+      }
+    >
+  >({});
+  const [gradingQid, setGradingQid] = useState<string | null>(null);
+
+  async function handleGradeEssay(q: Question, studentAnswer: string) {
+    setGradingQid(q.id);
+    try {
+      const res = await fetch("/api/ai/grade-essay", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          prompt: q.prompt,
+          rubric: `${q.correctAnswer} ${q.explanation}`,
+          studentAnswer,
+          maxScore: q.marks,
+          provider: aiRouter.provider,
+          model: aiRouter.model,
+          baseUrl: aiRouter.baseUrl,
+          apiKey: aiRouter.apiKey,
+        }),
+      });
+      const data = await res.json();
+      setEssayGrades((prev) => ({ ...prev, [q.id]: data }));
+    } finally {
+      setGradingQid(null);
+    }
+  }
 
   const attempt = useMemo(
     () => attempts.find((a) => a.id === attemptId) || attempts[0],
@@ -277,6 +315,44 @@ export function ResultAnalyticsView({ attemptId }: { attemptId: string }) {
                     <strong className="text-indigo-800">Explanation: </strong>
                     {q.explanation}
                   </div>
+                  {q.type === "subjective" && (
+                    <div className="rounded-xl bg-emerald-50/70 border border-emerald-200 p-3.5 space-y-2 text-xs">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-extrabold text-emerald-900">
+                          AI Essay &amp; Written Answer Rubric Evaluation
+                        </span>
+                        <button
+                          type="button"
+                          disabled={gradingQid === q.id}
+                          onClick={() => handleGradeEssay(q, userAns || "")}
+                          className="px-3 py-1.5 rounded-lg bg-slate-900 text-white font-bold hover:bg-indigo-700 disabled:opacity-50"
+                        >
+                          {gradingQid === q.id ? "Grading Essay..." : essayGrades[q.id] ? "Re-grade Essay" : "Grade Essay with AI Rubric"}
+                        </button>
+                      </div>
+                      {essayGrades[q.id] && (
+                        <div className="space-y-1.5 pt-1 text-slate-800">
+                          <div className="font-extrabold text-emerald-800">
+                            Score: {essayGrades[q.id].score} / {essayGrades[q.id].maxScore}{" "}
+                            <span className="text-[10px] font-semibold text-slate-500">
+                              (Mode: {essayGrades[q.id].gradedBy})
+                            </span>
+                          </div>
+                          <div>{essayGrades[q.id].feedback}</div>
+                          {essayGrades[q.id].strengths.length > 0 && (
+                            <div className="text-emerald-700">
+                              <strong>Strengths:</strong> {essayGrades[q.id].strengths.join("; ")}
+                            </div>
+                          )}
+                          {essayGrades[q.id].improvements.length > 0 && (
+                            <div className="text-amber-800">
+                              <strong>To improve:</strong> {essayGrades[q.id].improvements.join("; ")}
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
               );
             })}

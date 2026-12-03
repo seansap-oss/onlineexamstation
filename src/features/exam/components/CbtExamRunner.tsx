@@ -139,6 +139,12 @@ export function CbtExamRunner({ examId }: { examId: string }) {
       snapshots,
     });
 
+    fetch("/api/attempts", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(attempt),
+    }).catch(() => {});
+
     router.push(`/results/${attempt.id}`);
   }, [
     answers,
