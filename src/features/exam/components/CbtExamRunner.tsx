@@ -18,6 +18,7 @@ import {
   Video,
   VideoOff,
 } from "lucide-react";
+import { SUPPORTED_LANGUAGES } from "@/lib/ai/providers";
 import { useExamStationStore } from "../store/useExamStationStore";
 import type { ProctoringViolation, Question } from "../types";
 
@@ -35,15 +36,24 @@ export function CbtExamRunner({ examId }: { examId: string }) {
     return list.length > 0 ? list : questions.slice(0, 5);
   }, [exam, questions]);
 
+  const availableLangCodes = useMemo(() => {
+    const codes = new Set<string>(["en"]);
+    examQuestions.forEach((q) => {
+      if (q.promptHi) codes.add("hi");
+      if (q.translations) {
+        Object.keys(q.translations).forEach((k) => codes.add(k));
+      }
+    });
+    return Array.from(codes);
+  }, [examQuestions]);
+
   const subjects = useMemo(() => Array.from(new Set(examQuestions.map((q) => q.subject))), [examQuestions]);
 
-  // Pre-flight & Active Test State
   const [phase, setPhase] = useState<"preflight" | "active" | "submitting">("preflight");
   const [candidateName, setCandidateName] = useState(activeStudentName);
   const [candidateEmail, setCandidateEmail] = useState(activeStudentEmail);
-  const [lang, setLang] = useState<"EN" | "HI">("EN");
+  const [lang, setLang] = useState<string>("en");
 
-  // Question Runner State
   const [currentIndex, setCurrentIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [markedForReview, setMarkedForReview] = useState<string[]>([]);
@@ -51,7 +61,6 @@ export function CbtExamRunner({ examId }: { examId: string }) {
     examQuestions[0] ? [examQuestions[0].id] : []
   );
 
-  // Timer & Proctoring State
   const totalSeconds = exam.durationMinutes * 60;
   const [secondsLeft, setSecondsLeft] = useState(totalSeconds);
   const [violations, setViolations] = useState<ProctoringViolation[]>([]);
@@ -65,7 +74,6 @@ export function CbtExamRunner({ examId }: { examId: string }) {
 
   const currentQuestion = examQuestions[currentIndex];
 
-  // Camera initialization helper
   const startCamera = useCallback(async () => {
     if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
       setCameraStatus("denied");
@@ -74,28 +82,22 @@ export function CbtExamRunner({ examId }: { examId: string }) {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
       streamRef.current = stream;
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-      }
+      if (videoRef.current) videoRef.current.srcObject = stream;
       setCameraStatus("ready");
     } catch {
       setCameraStatus("denied");
     }
   }, []);
 
-  // Attach camera stream when video element mounts
   useEffect(() => {
     if (videoRef.current && streamRef.current) {
       videoRef.current.srcObject = streamRef.current;
     }
   }, [phase, cameraStatus]);
 
-  // Cleanup camera on unmount
   useEffect(() => {
     return () => {
-      if (streamRef.current) {
-        streamRef.current.getTracks().forEach((t) => t.stop());
-      }
+      if (streamRef.current) streamRef.current.getTracks().forEach((t) => t.stop());
     };
   }, []);
 
@@ -121,12 +123,8 @@ export function CbtExamRunner({ examId }: { examId: string }) {
     submittedRef.current = true;
     setPhase("submitting");
 
-    if (streamRef.current) {
-      streamRef.current.getTracks().forEach((t) => t.stop());
-    }
-    if (document.fullscreenElement) {
-      document.exitFullscreen().catch(() => {});
-    }
+    if (streamRef.current) streamRef.current.getTracks().forEach((t) => t.stop());
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
 
     const attempt = submitAttempt({
       examId: exam.id,
@@ -158,7 +156,6 @@ export function CbtExamRunner({ examId }: { examId: string }) {
     visitedIds,
   ]);
 
-  // Countdown timer during active exam
   useEffect(() => {
     if (phase !== "active") return;
     const timer = setInterval(() => {
@@ -174,10 +171,8 @@ export function CbtExamRunner({ examId }: { examId: string }) {
     return () => clearInterval(timer);
   }, [phase, handleFinalSubmit]);
 
-  // Real Tab Switch / Visibility / Copy Proctoring Listeners
   useEffect(() => {
     if (phase !== "active" || exam.proctoringMode === "Off") return;
-
     const onVisibilityChange = () => {
       if (document.hidden) {
         recordViolation("tab_switch", "Candidate switched browser tab or minimized window", 10);
@@ -187,14 +182,11 @@ export function CbtExamRunner({ examId }: { examId: string }) {
       e.preventDefault();
       recordViolation("copy_attempt", "Clipboard copy action blocked during active test", 8);
     };
-    const onContext = (e: MouseEvent) => {
-      e.preventDefault();
-    };
+    const onContext = (e: MouseEvent) => e.preventDefault();
 
     document.addEventListener("visibilitychange", onVisibilityChange);
     document.addEventListener("copy", onCopy);
     document.addEventListener("contextmenu", onContext);
-
     return () => {
       document.removeEventListener("visibilitychange", onVisibilityChange);
       document.removeEventListener("copy", onCopy);
@@ -202,7 +194,6 @@ export function CbtExamRunner({ examId }: { examId: string }) {
     };
   }, [phase, exam.proctoringMode, recordViolation]);
 
-  // Periodic webcam snapshot capture every 25s (if camera ready)
   useEffect(() => {
     if (phase !== "active" || cameraStatus !== "ready") return;
     const snap = () => {
@@ -246,10 +237,7 @@ export function CbtExamRunner({ examId }: { examId: string }) {
   }
 
   function toggleMultiOption(qid: string, optionIdx: number) {
-    const existing = (answers[qid] || "")
-      .split(",")
-      .map((s) => s.trim())
-      .filter(Boolean);
+    const existing = (answers[qid] || "").split(",").map((s) => s.trim()).filter(Boolean);
     const key = String(optionIdx);
     const next = existing.includes(key) ? existing.filter((x) => x !== key) : [...existing, key];
     setAnswer(qid, next.sort().join(","));
@@ -262,9 +250,7 @@ export function CbtExamRunner({ examId }: { examId: string }) {
     } else if (!markReview && markedForReview.includes(currentQuestion.id)) {
       setMarkedForReview((prev) => prev.filter((id) => id !== currentQuestion.id));
     }
-    if (currentIndex < examQuestions.length - 1) {
-      jumpToQuestion(currentIndex + 1);
-    }
+    if (currentIndex < examQuestions.length - 1) jumpToQuestion(currentIndex + 1);
   }
 
   function clearResponse() {
@@ -277,15 +263,29 @@ export function CbtExamRunner({ examId }: { examId: string }) {
     setMarkedForReview((prev) => prev.filter((id) => id !== currentQuestion.id));
   }
 
-  const integrityScore = Math.max(
-    0,
-    100 - violations.reduce((sum, v) => sum + v.penalty, 0)
-  );
+  // Localized question display
+  const activePrompt = useMemo(() => {
+    if (!currentQuestion) return "";
+    if (lang !== "en" && currentQuestion.translations?.[lang]?.prompt) {
+      return currentQuestion.translations[lang].prompt;
+    }
+    if (lang === "hi" && currentQuestion.promptHi) return currentQuestion.promptHi;
+    return currentQuestion.prompt;
+  }, [currentQuestion, lang]);
 
+  const activeOptions = useMemo(() => {
+    if (!currentQuestion?.options) return undefined;
+    if (lang !== "en" && currentQuestion.translations?.[lang]?.options?.length) {
+      return currentQuestion.translations[lang].options;
+    }
+    if (lang === "hi" && currentQuestion.optionsHi?.length) return currentQuestion.optionsHi;
+    return currentQuestion.options;
+  }, [currentQuestion, lang]);
+
+  const integrityScore = Math.max(0, 100 - violations.reduce((sum, v) => sum + v.penalty, 0));
   const mins = String(Math.floor(secondsLeft / 60)).padStart(2, "0");
   const secs = String(secondsLeft % 60).padStart(2, "0");
 
-  // PRE-FLIGHT INSTRUCTIONS & PROCTORING CHECK
   if (phase === "preflight") {
     return (
       <div className="min-h-screen bg-hero-vivid text-white flex flex-col justify-center px-4 py-10">
@@ -340,7 +340,7 @@ export function CbtExamRunner({ examId }: { examId: string }) {
               <div className="rounded-2xl bg-white/5 border border-white/10 p-4 text-xs text-slate-200 space-y-1.5">
                 <div className="font-bold text-amber-300">Active Security &amp; CBT Rules:</div>
                 <div>• Switching browser tabs or copying text lowers your Integrity Score automatically.</div>
-                <div>• Palette Colors: Green = Answered · Purple = Marked for Review · Red = Unanswered.</div>
+                <div>• Available Paper Languages: {availableLangCodes.map((c) => c.toUpperCase()).join(", ")}.</div>
               </div>
             </div>
 
@@ -371,7 +371,7 @@ export function CbtExamRunner({ examId }: { examId: string }) {
                       <VideoOff className="w-7 h-7 text-slate-500 mx-auto" />
                       <div className="text-[11px] text-slate-400">
                         {cameraStatus === "denied"
-                          ? "No webcam granted — you can still proceed in tab-proctored demo mode."
+                          ? "No webcam granted — proceeding in tab-proctored mode."
                           : "Click below to test live webcam verification (optional)."}
                       </div>
                     </div>
@@ -412,7 +412,6 @@ export function CbtExamRunner({ examId }: { examId: string }) {
 
   return (
     <div className="min-h-screen bg-[#f1f5f9] flex flex-col select-none">
-      {/* Top CBT Header */}
       <header className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3 shadow-md">
         <div className="flex items-center gap-3">
           <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-400 to-indigo-500 text-slate-950 font-extrabold text-xs flex items-center justify-center">
@@ -426,15 +425,25 @@ export function CbtExamRunner({ examId }: { examId: string }) {
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
-          {exam.allowLanguageSwitch && (
-            <button
-              onClick={() => setLang((l) => (l === "EN" ? "HI" : "EN"))}
-              className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold flex items-center gap-1.5 border border-white/15"
-            >
+        <div className="flex items-center gap-2.5">
+          {availableLangCodes.length > 1 && (
+            <div className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-white/10 border border-white/15">
               <Globe className="w-3.5 h-3.5 text-cyan-300" />
-              <span>{lang === "EN" ? "English" : "हिन्दी"}</span>
-            </button>
+              <select
+                value={lang}
+                onChange={(e) => setLang(e.target.value)}
+                className="bg-transparent text-xs font-bold text-white focus:outline-none"
+              >
+                {availableLangCodes.map((code) => {
+                  const found = SUPPORTED_LANGUAGES.find((l) => l.code === code);
+                  return (
+                    <option key={code} value={code} className="text-slate-900">
+                      {found ? `${found.label} (${found.native})` : code.toUpperCase()}
+                    </option>
+                  );
+                })}
+              </select>
+            </div>
           )}
 
           <div
@@ -475,12 +484,9 @@ export function CbtExamRunner({ examId }: { examId: string }) {
         </div>
       )}
 
-      {/* Main CBT Split Workspace */}
       <div className="max-w-7xl mx-auto w-full p-4 sm:p-6 grid lg:grid-cols-12 gap-5 flex-1">
-        {/* Question Area */}
         <div className="lg:col-span-8 flex flex-col justify-between bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
           <div>
-            {/* Section Tabs */}
             <div className="px-5 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap gap-1.5">
                 {subjects.map((subj) => {
@@ -507,7 +513,6 @@ export function CbtExamRunner({ examId }: { examId: string }) {
               )}
             </div>
 
-            {/* Active Question Content */}
             {currentQuestion && (
               <div className="p-6 space-y-5">
                 <div className="flex items-center justify-between">
@@ -520,16 +525,12 @@ export function CbtExamRunner({ examId }: { examId: string }) {
                 </div>
 
                 <h2 className="text-base sm:text-lg font-bold text-slate-900 leading-relaxed whitespace-pre-line">
-                  {lang === "HI" && currentQuestion.promptHi ? currentQuestion.promptHi : currentQuestion.prompt}
+                  {activePrompt}
                 </h2>
 
-                {/* MCQ Single */}
-                {currentQuestion.type === "mcq" && currentQuestion.options && (
+                {currentQuestion.type === "mcq" && activeOptions && (
                   <div className="space-y-2.5">
-                    {(lang === "HI" && currentQuestion.optionsHi
-                      ? currentQuestion.optionsHi
-                      : currentQuestion.options
-                    ).map((opt, idx) => {
+                    {activeOptions.map((opt, idx) => {
                       const selected = answers[currentQuestion.id] === String(idx);
                       return (
                         <button
@@ -556,10 +557,9 @@ export function CbtExamRunner({ examId }: { examId: string }) {
                   </div>
                 )}
 
-                {/* Multi-select */}
-                {currentQuestion.type === "multi" && currentQuestion.options && (
+                {currentQuestion.type === "multi" && activeOptions && (
                   <div className="space-y-2.5">
-                    {currentQuestion.options.map((opt, idx) => {
+                    {activeOptions.map((opt, idx) => {
                       const selectedList = (answers[currentQuestion.id] || "").split(",").filter(Boolean);
                       const checked = selectedList.includes(String(idx));
                       return (
@@ -581,7 +581,6 @@ export function CbtExamRunner({ examId }: { examId: string }) {
                   </div>
                 )}
 
-                {/* Numerical */}
                 {currentQuestion.type === "numerical" && (
                   <div className="space-y-2 max-w-xs">
                     <label className="block text-xs font-bold text-slate-600">Enter Numerical Value:</label>
@@ -595,11 +594,10 @@ export function CbtExamRunner({ examId }: { examId: string }) {
                   </div>
                 )}
 
-                {/* Subjective */}
                 {currentQuestion.type === "subjective" && (
                   <div className="space-y-2">
                     <label className="block text-xs font-bold text-slate-600">
-                      Written Response (AI-assisted keyword &amp; rubric check):
+                      Written Response (Keyword &amp; rubric check):
                     </label>
                     <textarea
                       rows={5}
@@ -614,7 +612,6 @@ export function CbtExamRunner({ examId }: { examId: string }) {
             )}
           </div>
 
-          {/* Bottom Controls */}
           <div className="px-6 py-4 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap gap-2">
               <button
@@ -654,7 +651,6 @@ export function CbtExamRunner({ examId }: { examId: string }) {
           </div>
         </div>
 
-        {/* Right Side: Live Camera + NTA Question Palette */}
         <aside className="lg:col-span-4 space-y-4">
           {cameraStatus === "ready" && (
             <div className="bg-white rounded-3xl p-3 border border-slate-200 shadow-sm">

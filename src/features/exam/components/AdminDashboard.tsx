@@ -9,6 +9,7 @@ import {
   BookOpen,
   Camera,
   CheckCircle2,
+  Database,
   Eye,
   FileSpreadsheet,
   Globe,
@@ -28,19 +29,21 @@ import {
 } from "lucide-react";
 import { BrandHeader } from "@/components/BrandHeader";
 import { useExamStationStore } from "../store/useExamStationStore";
-import type { DifficultyLevel, Exam, ProctoringMode, Question } from "../types";
-import { generateQuestionsFromInput, parseBulkQuestionsCsv } from "../utils/aiQuestionGenerator";
+import type { Exam, ProctoringMode } from "../types";
+import { parseBulkQuestionsCsv } from "../utils/aiQuestionGenerator";
+import { AiStudioSection, IntegrationsAndSalesSection } from "./AdminAiAndIntegrations";
 
-type AdminTab = "overview" | "exams" | "questions" | "ai" | "students" | "proctoring" | "branding";
+type AdminTab = "overview" | "exams" | "questions" | "ai" | "students" | "proctoring" | "branding" | "integrations";
 
 const TAB_ITEMS: Array<{ id: AdminTab; label: string; icon: React.ElementType; color: string }> = [
   { id: "overview", label: "Dashboard", icon: LayoutDashboard, color: "text-indigo-600" },
   { id: "exams", label: "Exams & Builder", icon: BookOpen, color: "text-cyan-600" },
-  { id: "ai", label: "AI Generator", icon: Sparkles, color: "text-fuchsia-600" },
+  { id: "ai", label: "AI & Translator", icon: Sparkles, color: "text-fuchsia-600" },
   { id: "questions", label: "Question Bank & CSV", icon: FileSpreadsheet, color: "text-emerald-600" },
   { id: "students", label: "Students & Batches", icon: Users, color: "text-amber-600" },
   { id: "proctoring", label: "Proctoring Audit", icon: Camera, color: "text-rose-600" },
   { id: "branding", label: "White-Label Settings", icon: Palette, color: "text-violet-600" },
+  { id: "integrations", label: "Supabase, Credits & Sales", icon: Database, color: "text-sky-600" },
 ];
 
 export function AdminDashboard() {
@@ -52,9 +55,7 @@ export function AdminDashboard() {
 
   useEffect(() => {
     const t = searchParams?.get("tab") as AdminTab;
-    if (t && TAB_ITEMS.some((x) => x.id === t)) {
-      setActiveTab(t);
-    }
+    if (t && TAB_ITEMS.some((x) => x.id === t)) setActiveTab(t);
   }, [searchParams]);
 
   const {
@@ -77,10 +78,9 @@ export function AdminDashboard() {
   const [toast, setToast] = useState<string | null>(null);
   function showToast(msg: string) {
     setToast(msg);
-    setTimeout(() => setToast(null), 3200);
+    setTimeout(() => setToast(null), 3500);
   }
 
-  // Exam Builder State
   const [showNewExam, setShowNewExam] = useState(false);
   const [exTitle, setExTitle] = useState("");
   const [exSubtitle, setExSubtitle] = useState("");
@@ -89,7 +89,6 @@ export function AdminDashboard() {
   const [exProctoring, setExProctoring] = useState<ProctoringMode>("Strict AI");
   const [exSelectedQids, setExSelectedQids] = useState<string[]>([]);
 
-  // Question Bank Filter & Bulk CSV State
   const [qSearch, setQSearch] = useState("");
   const [qSubjectFilter, setQSubjectFilter] = useState("All");
   const [csvText, setCsvText] = useState(
@@ -97,7 +96,6 @@ export function AdminDashboard() {
   );
   const [showCsvModal, setShowCsvModal] = useState(false);
 
-  // Manual Question Form
   const [mSubject, setMSubject] = useState("Physics");
   const [mPrompt, setMPrompt] = useState("");
   const [mOptA, setMOptA] = useState("");
@@ -106,16 +104,6 @@ export function AdminDashboard() {
   const [mOptD, setMOptD] = useState("");
   const [mCorrect, setMCorrect] = useState("0");
 
-  // AI Question Generator State
-  const [aiNotes, setAiNotes] = useState(
-    "Newton's Second Law states that net force equals mass times acceleration (F = ma). Momentum is conserved in isolated collisions when external impulse is zero. Elastic collisions preserve both linear momentum and total kinetic energy."
-  );
-  const [aiSubject, setAiSubject] = useState("Physics");
-  const [aiDifficulty, setAiDifficulty] = useState<DifficultyLevel>("Medium");
-  const [aiCount, setAiCount] = useState(4);
-  const [aiPreview, setAiPreview] = useState<Question[]>([]);
-
-  // Add Student State
   const [stuName, setStuName] = useState("");
   const [stuEmail, setStuEmail] = useState("");
   const [stuBatch, setStuBatch] = useState("JEE Alpha 2027");
@@ -164,53 +152,6 @@ export function AdminDashboard() {
     setExSelectedQids([]);
     setShowNewExam(false);
     showToast(`Exam "${created.title}" published with ${chosen.length} questions!`);
-  }
-
-  function handleGenerateAi() {
-    const items = generateQuestionsFromInput({
-      topicOrNotes: aiNotes,
-      subject: aiSubject,
-      difficulty: aiDifficulty,
-      count: aiCount,
-      marks: 4,
-      negativeMarks: 1,
-    });
-    setAiPreview(items);
-    showToast(`AI generated ${items.length} structured MCQs with explanations.`);
-  }
-
-  function handleSaveAiToBank(alsoCreateExam: boolean) {
-    if (aiPreview.length === 0) return;
-    addQuestionsBulk(aiPreview);
-    if (alsoCreateExam) {
-      const created: Exam = {
-        id: `exam-ai-${Date.now()}`,
-        title: `AI Test: ${aiSubject} (${aiDifficulty})`,
-        subtitle: `Auto-built from notes · ${aiPreview.length} MCQs`,
-        category: "Custom",
-        durationMinutes: Math.max(10, aiPreview.length * 2),
-        passingPercent: 50,
-        proctoringMode: "Standard",
-        allowLanguageSwitch: false,
-        shuffleQuestions: false,
-        published: true,
-        priceInr: 0,
-        priceUsd: 0,
-        isFree: true,
-        scheduledLabel: "Instant AI Publish",
-        bannerGradient: "from-fuchsia-600 via-violet-600 to-cyan-500",
-        questionIds: aiPreview.map((q) => q.id),
-        topperScorePercent: 88,
-        averageScorePercent: 60,
-        totalRegistered: 50,
-      };
-      createExam(created);
-      showToast(`Saved ${aiPreview.length} questions & published "${created.title}"!`);
-      setActiveTab("exams");
-    } else {
-      showToast(`Added ${aiPreview.length} AI questions to Question Bank!`);
-    }
-    setAiPreview([]);
   }
 
   function handleImportCsv() {
@@ -285,7 +226,6 @@ export function AdminDashboard() {
       )}
 
       <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 py-6 grid lg:grid-cols-12 gap-6 flex-1">
-        {/* Left Navigation Rail */}
         <aside className="lg:col-span-3 space-y-4">
           <div className="glass-card rounded-3xl p-4 shadow-sm">
             <div className="px-3 pb-3 mb-2 border-b border-slate-100">
@@ -352,50 +292,22 @@ export function AdminDashboard() {
           </div>
         </aside>
 
-        {/* Main Content Panel */}
         <main className="lg:col-span-9 space-y-6">
-          {/* OVERVIEW TAB */}
           {activeTab === "overview" && (
             <>
               <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 {[
-                  {
-                    label: "Published Exams",
-                    value: exams.length,
-                    sub: "Live & scheduled CBT",
-                    grad: "from-indigo-500 to-cyan-500",
-                    icon: BookOpen,
-                  },
-                  {
-                    label: "Question Bank",
-                    value: questions.length,
-                    sub: `${subjects.length - 1} active subjects`,
-                    grad: "from-fuchsia-500 to-violet-600",
-                    icon: Sparkles,
-                  },
-                  {
-                    label: "Enrolled Students",
-                    value: students.length,
-                    sub: "Across 4 batches",
-                    grad: "from-emerald-500 to-teal-500",
-                    icon: Users,
-                  },
-                  {
-                    label: "Proctored Attempts",
-                    value: attempts.length,
-                    sub: `${flaggedAttempts.length} flagged for review`,
-                    grad: "from-amber-500 to-rose-500",
-                    icon: ShieldCheck,
-                  },
+                  { label: "Published Exams", value: exams.length, sub: "Live & scheduled CBT", grad: "from-indigo-500 to-cyan-500", icon: BookOpen },
+                  { label: "Question Bank", value: questions.length, sub: `${subjects.length - 1} active subjects`, grad: "from-fuchsia-500 to-violet-600", icon: Sparkles },
+                  { label: "Enrolled Students", value: students.length, sub: "Across 4 batches", grad: "from-emerald-500 to-teal-500", icon: Users },
+                  { label: "Proctored Attempts", value: attempts.length, sub: `${flaggedAttempts.length} flagged for review`, grad: "from-amber-500 to-rose-500", icon: ShieldCheck },
                 ].map((kpi) => {
                   const Icon = kpi.icon;
                   return (
                     <div key={kpi.label} className="glass-card rounded-3xl p-5 shadow-sm">
                       <div className="flex items-center justify-between">
                         <span className="text-xs font-bold text-slate-500">{kpi.label}</span>
-                        <div
-                          className={`w-9 h-9 rounded-xl bg-gradient-to-br ${kpi.grad} text-white flex items-center justify-center shadow`}
-                        >
+                        <div className={`w-9 h-9 rounded-xl bg-gradient-to-br ${kpi.grad} text-white flex items-center justify-center shadow`}>
                           <Icon className="w-4 h-4" />
                         </div>
                       </div>
@@ -406,35 +318,30 @@ export function AdminDashboard() {
                 })}
               </div>
 
-              {/* Action Banner */}
               <div className="rounded-3xl bg-gradient-to-r from-indigo-600 via-violet-600 to-cyan-500 p-6 text-white shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                   <div className="text-xs font-bold uppercase tracking-wider text-cyan-100">
-                    AI Workflow Ready
+                    FreeLLMAPI · Gemini · Grok · Ollama Ready
                   </div>
                   <h2 className="text-xl font-extrabold mt-1">
-                    Turn Lecture Notes into a Live Proctored Exam in 10 Seconds
+                    Generate &amp; Translate Global Exams in 11 Languages
                   </h2>
                   <p className="text-xs sm:text-sm text-indigo-100 mt-1">
-                    Generate MCQs with solutions automatically or paste bulk rows from Excel/CSV.
+                    Hook your 96M+ FreeLLMAPI key or local PC Ollama/LM Studio GPU with zero friction.
                   </p>
                 </div>
                 <button
                   onClick={() => setActiveTab("ai")}
                   className="px-5 py-3 rounded-2xl bg-white text-indigo-700 font-extrabold text-sm shadow-lg shrink-0 hover:scale-[1.02] transition-transform"
                 >
-                  Open AI Generator ✨
+                  Open AI Studio ✨
                 </button>
               </div>
 
-              {/* Recent Exam Attempts */}
               <div className="glass-card rounded-3xl p-6 shadow-sm">
                 <div className="flex items-center justify-between mb-4">
                   <h3 className="text-lg font-extrabold text-slate-900">Recent Student Exam Submissions</h3>
-                  <button
-                    onClick={() => setActiveTab("proctoring")}
-                    className="text-xs font-bold text-indigo-600 hover:underline"
-                  >
+                  <button onClick={() => setActiveTab("proctoring")} className="text-xs font-bold text-indigo-600 hover:underline">
                     View Proctoring Logs →
                   </button>
                 </div>
@@ -466,19 +373,14 @@ export function AdminDashboard() {
                           <td className="py-3 px-3">
                             <span
                               className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold ${
-                                att.integrityScore >= 90
-                                  ? "bg-emerald-100 text-emerald-700"
-                                  : "bg-rose-100 text-rose-700"
+                                att.integrityScore >= 90 ? "bg-emerald-100 text-emerald-700" : "bg-rose-100 text-rose-700"
                               }`}
                             >
                               {att.integrityScore}%
                             </span>
                           </td>
                           <td className="py-3 pl-3 text-right">
-                            <Link
-                              href={`/results/${att.id}`}
-                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-indigo-600"
-                            >
+                            <Link href={`/results/${att.id}`} className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-indigo-600">
                               <Eye className="w-3.5 h-3.5" /> Report
                             </Link>
                           </td>
@@ -491,7 +393,6 @@ export function AdminDashboard() {
             </>
           )}
 
-          {/* EXAMS & BUILDER TAB */}
           {activeTab === "exams" && (
             <div className="space-y-6">
               <div className="glass-card rounded-3xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -520,8 +421,8 @@ export function AdminDashboard() {
                         required
                         value={exTitle}
                         onChange={(e) => setExTitle(e.target.value)}
-                        placeholder="e.g., Physics Chapter 4 Mock Test"
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                        placeholder="e.g., Lok Sewa Mock Test #12"
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm"
                       />
                     </div>
                     <div>
@@ -532,8 +433,8 @@ export function AdminDashboard() {
                         className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white"
                       >
                         <option value="Custom">Custom Institute Test</option>
-                        <option value="Engineering (JEE)">Engineering (JEE)</option>
-                        <option value="Civil Services">Civil Services</option>
+                        <option value="Engineering (JEE)">Engineering (JEE / IOE / ECAT)</option>
+                        <option value="Civil Services">Civil Services (UPSC / Lok Sewa / BCS)</option>
                         <option value="Corporate Hiring">Corporate Hiring</option>
                         <option value="School Olympiad">School Olympiad</option>
                       </select>
@@ -570,10 +471,7 @@ export function AdminDashboard() {
                       {questions.map((q) => {
                         const checked = exSelectedQids.includes(q.id);
                         return (
-                          <label
-                            key={q.id}
-                            className="flex items-start gap-3 p-3 hover:bg-slate-50 cursor-pointer text-xs"
-                          >
+                          <label key={q.id} className="flex items-start gap-3 p-3 hover:bg-slate-50 cursor-pointer text-xs">
                             <input
                               type="checkbox"
                               checked={checked}
@@ -593,11 +491,8 @@ export function AdminDashboard() {
                       })}
                     </div>
                   </div>
-                  <div className="flex justify-end gap-2">
-                    <button
-                      type="submit"
-                      className="px-5 py-2.5 rounded-xl bg-indigo-600 text-white font-bold text-sm hover:bg-indigo-700"
-                    >
+                  <div className="flex justify-end">
+                    <button type="submit" className="px-5 py-2.5 rounded-xl bg-indigo-600 text-white font-bold text-sm hover:bg-indigo-700">
                       Save &amp; Publish Exam
                     </button>
                   </div>
@@ -641,10 +536,7 @@ export function AdminDashboard() {
                           {ex.published ? "● Published" : "○ Draft"}
                         </button>
                         <div className="flex items-center gap-2">
-                          <Link
-                            href={`/exam/${ex.id}`}
-                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700"
-                          >
+                          <Link href={`/exam/${ex.id}`} className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700">
                             <Play className="w-3.5 h-3.5" /> Test Live
                           </Link>
                           <button
@@ -663,144 +555,15 @@ export function AdminDashboard() {
             </div>
           )}
 
-          {/* AI GENERATOR TAB */}
           {activeTab === "ai" && (
-            <div className="space-y-6">
-              <div className="glass-card rounded-3xl p-6 space-y-5">
-                <div className="flex items-start justify-between gap-4">
-                  <div>
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-fuchsia-100 text-fuchsia-700 text-xs font-bold mb-2">
-                      <Sparkles className="w-3.5 h-3.5" /> AI EXAM STUDIO
-                    </span>
-                    <h2 className="text-xl font-extrabold text-slate-900">
-                      Paste Study Notes or a Topic → Generate Ready-to-Publish MCQs
-                    </h2>
-                    <p className="text-xs sm:text-sm text-slate-500 mt-1">
-                      Works instantaneously right inside the platform with automatic answer keys and explanations.
-                    </p>
-                  </div>
-                </div>
-
-                <div className="grid sm:grid-cols-3 gap-4">
-                  <div>
-                    <label className="block text-xs font-bold text-slate-600 mb-1">Subject</label>
-                    <input
-                      value={aiSubject}
-                      onChange={(e) => setAiSubject(e.target.value)}
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-600 mb-1">Difficulty</label>
-                    <select
-                      value={aiDifficulty}
-                      onChange={(e) => setAiDifficulty(e.target.value as DifficultyLevel)}
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white"
-                    >
-                      <option value="Easy">Easy</option>
-                      <option value="Medium">Medium</option>
-                      <option value="Hard">Hard</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-600 mb-1">Questions Count</label>
-                    <input
-                      type="number"
-                      min={1}
-                      max={10}
-                      value={aiCount}
-                      onChange={(e) => setAiCount(Number(e.target.value))}
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-600 mb-1">
-                    Paste Syllabus Paragraph, Lecture Notes, or Topic Name
-                  </label>
-                  <textarea
-                    rows={4}
-                    value={aiNotes}
-                    onChange={(e) => setAiNotes(e.target.value)}
-                    className="w-full px-4 py-3 rounded-2xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-fuchsia-500"
-                  />
-                </div>
-
-                <button
-                  onClick={handleGenerateAi}
-                  className="inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-gradient-to-r from-fuchsia-600 via-violet-600 to-indigo-600 text-white font-extrabold text-sm shadow-lg shadow-fuchsia-500/20 hover:scale-[1.01] transition-transform"
-                >
-                  <Sparkles className="w-4 h-4" />
-                  <span>Generate {aiCount} Questions Now</span>
-                </button>
-              </div>
-
-              {aiPreview.length > 0 && (
-                <div className="glass-card rounded-3xl p-6 space-y-4 border-2 border-fuchsia-200">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <h3 className="text-lg font-extrabold text-slate-900">
-                      Generated Preview ({aiPreview.length} Questions)
-                    </h3>
-                    <div className="flex items-center gap-2">
-                      <button
-                        onClick={() => handleSaveAiToBank(false)}
-                        className="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800"
-                      >
-                        Save to Question Bank
-                      </button>
-                      <button
-                        onClick={() => handleSaveAiToBank(true)}
-                        className="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700"
-                      >
-                        Save &amp; Publish as New Exam →
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="space-y-3">
-                    {aiPreview.map((q, idx) => (
-                      <div key={q.id} className="rounded-2xl bg-white border border-slate-200 p-4 space-y-2">
-                        <div className="flex items-center justify-between text-xs">
-                          <span className="font-bold text-fuchsia-700">
-                            Q{idx + 1} · {q.subject} ({q.difficulty})
-                          </span>
-                          <span className="text-emerald-700 font-bold">
-                            Answer: {["A", "B", "C", "D"][Number(q.correctAnswer)]}
-                          </span>
-                        </div>
-                        <p className="text-sm font-bold text-slate-900 whitespace-pre-line">{q.prompt}</p>
-                        <div className="grid sm:grid-cols-2 gap-2 text-xs">
-                          {q.options?.map((o, i) => (
-                            <div
-                              key={i}
-                              className={`px-3 py-2 rounded-xl border ${
-                                String(i) === q.correctAnswer
-                                  ? "bg-emerald-50 border-emerald-300 font-bold text-emerald-900"
-                                  : "bg-slate-50 border-slate-200 text-slate-700"
-                              }`}
-                            >
-                              {["A", "B", "C", "D"][i]}. {o}
-                            </div>
-                          ))}
-                        </div>
-                        <p className="text-xs text-slate-500">Explanation: {q.explanation}</p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
+            <AiStudioSection onSwitchTab={(tab) => setActiveTab(tab)} onToast={showToast} />
           )}
 
-          {/* QUESTION BANK & BULK CSV TAB */}
           {activeTab === "questions" && (
             <div className="space-y-6">
               <div className="glass-card rounded-3xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
-                  <h2 className="text-xl font-extrabold text-slate-900">
-                    Question Bank ({questions.length} Items)
-                  </h2>
+                  <h2 className="text-xl font-extrabold text-slate-900">Question Bank ({questions.length} Items)</h2>
                   <p className="text-xs sm:text-sm text-slate-500">
                     Add faculty questions individually or paste bulk rows straight from Excel / CSV.
                   </p>
@@ -816,49 +579,20 @@ export function AdminDashboard() {
 
               {showCsvModal && (
                 <div className="glass-card rounded-3xl p-6 space-y-3 border-2 border-emerald-200">
-                  <div className="text-sm font-extrabold text-slate-900">
-                    Paste CSV or Tab-Delimited Excel Rows
-                  </div>
-                  <p className="text-xs text-slate-500">
-                    Columns: <code>Subject, Prompt, OptionA, OptionB, OptionC, OptionD, Correct(A-D), Marks, Negative, Explanation</code>
-                  </p>
-                  <textarea
-                    rows={5}
-                    value={csvText}
-                    onChange={(e) => setCsvText(e.target.value)}
-                    className="w-full p-3 rounded-2xl border border-slate-200 font-mono text-xs bg-white"
-                  />
-                  <button
-                    onClick={handleImportCsv}
-                    className="px-5 py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-xs hover:bg-emerald-700"
-                  >
+                  <div className="text-sm font-extrabold text-slate-900">Paste CSV or Tab-Delimited Excel Rows</div>
+                  <textarea rows={5} value={csvText} onChange={(e) => setCsvText(e.target.value)} className="w-full p-3 rounded-2xl border border-slate-200 font-mono text-xs bg-white" />
+                  <button onClick={handleImportCsv} className="px-5 py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-xs">
                     Parse &amp; Import Questions
                   </button>
                 </div>
               )}
 
-              {/* Quick Manual Add */}
               <form onSubmit={handleAddManualQuestion} className="glass-card rounded-3xl p-5 space-y-3">
                 <div className="text-sm font-extrabold text-slate-900">Quick Add Question</div>
                 <div className="grid sm:grid-cols-4 gap-3">
-                  <input
-                    value={mSubject}
-                    onChange={(e) => setMSubject(e.target.value)}
-                    placeholder="Subject (e.g. Physics)"
-                    className="px-3 py-2 rounded-xl border border-slate-200 text-xs"
-                  />
-                  <input
-                    required
-                    value={mPrompt}
-                    onChange={(e) => setMPrompt(e.target.value)}
-                    placeholder="Enter question prompt..."
-                    className="sm:col-span-2 px-3 py-2 rounded-xl border border-slate-200 text-xs"
-                  />
-                  <select
-                    value={mCorrect}
-                    onChange={(e) => setMCorrect(e.target.value)}
-                    className="px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white"
-                  >
+                  <input value={mSubject} onChange={(e) => setMSubject(e.target.value)} placeholder="Subject" className="px-3 py-2 rounded-xl border border-slate-200 text-xs" />
+                  <input required value={mPrompt} onChange={(e) => setMPrompt(e.target.value)} placeholder="Enter question prompt..." className="sm:col-span-2 px-3 py-2 rounded-xl border border-slate-200 text-xs" />
+                  <select value={mCorrect} onChange={(e) => setMCorrect(e.target.value)} className="px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white">
                     <option value="0">Correct: Option A</option>
                     <option value="1">Correct: Option B</option>
                     <option value="2">Correct: Option C</option>
@@ -866,50 +600,21 @@ export function AdminDashboard() {
                   </select>
                 </div>
                 <div className="grid sm:grid-cols-5 gap-2">
-                  <input
-                    value={mOptA}
-                    onChange={(e) => setMOptA(e.target.value)}
-                    placeholder="Option A"
-                    className="px-3 py-2 rounded-xl border border-slate-200 text-xs"
-                  />
-                  <input
-                    value={mOptB}
-                    onChange={(e) => setMOptB(e.target.value)}
-                    placeholder="Option B"
-                    className="px-3 py-2 rounded-xl border border-slate-200 text-xs"
-                  />
-                  <input
-                    value={mOptC}
-                    onChange={(e) => setMOptC(e.target.value)}
-                    placeholder="Option C"
-                    className="px-3 py-2 rounded-xl border border-slate-200 text-xs"
-                  />
-                  <input
-                    value={mOptD}
-                    onChange={(e) => setMOptD(e.target.value)}
-                    placeholder="Option D"
-                    className="px-3 py-2 rounded-xl border border-slate-200 text-xs"
-                  />
-                  <button
-                    type="submit"
-                    className="px-4 py-2 rounded-xl bg-indigo-600 text-white font-bold text-xs hover:bg-indigo-700"
-                  >
+                  <input value={mOptA} onChange={(e) => setMOptA(e.target.value)} placeholder="Option A" className="px-3 py-2 rounded-xl border border-slate-200 text-xs" />
+                  <input value={mOptB} onChange={(e) => setMOptB(e.target.value)} placeholder="Option B" className="px-3 py-2 rounded-xl border border-slate-200 text-xs" />
+                  <input value={mOptC} onChange={(e) => setMOptC(e.target.value)} placeholder="Option C" className="px-3 py-2 rounded-xl border border-slate-200 text-xs" />
+                  <input value={mOptD} onChange={(e) => setMOptD(e.target.value)} placeholder="Option D" className="px-3 py-2 rounded-xl border border-slate-200 text-xs" />
+                  <button type="submit" className="px-4 py-2 rounded-xl bg-indigo-600 text-white font-bold text-xs">
                     + Add Question
                   </button>
                 </div>
               </form>
 
-              {/* Filter + Question List */}
               <div className="glass-card rounded-3xl p-6 space-y-4">
                 <div className="flex flex-wrap items-center gap-3">
                   <div className="relative flex-1 min-w-[200px]">
                     <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-2.5" />
-                    <input
-                      value={qSearch}
-                      onChange={(e) => setQSearch(e.target.value)}
-                      placeholder="Search questions or topics..."
-                      className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 text-xs bg-white"
-                    />
+                    <input value={qSearch} onChange={(e) => setQSearch(e.target.value)} placeholder="Search questions or topics..." className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 text-xs bg-white" />
                   </div>
                   <div className="flex flex-wrap gap-1.5">
                     {subjects.map((sub) => (
@@ -917,9 +622,7 @@ export function AdminDashboard() {
                         key={sub}
                         onClick={() => setQSubjectFilter(sub)}
                         className={`px-3 py-1.5 rounded-xl text-xs font-bold ${
-                          qSubjectFilter === sub
-                            ? "bg-indigo-600 text-white"
-                            : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                          qSubjectFilter === sub ? "bg-indigo-600 text-white" : "bg-slate-100 text-slate-700"
                         }`}
                       >
                         {sub}
@@ -935,16 +638,16 @@ export function AdminDashboard() {
                         <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold">
                           <span className="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700">{q.subject}</span>
                           <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 uppercase">{q.type}</span>
-                          <span className="px-2 py-0.5 rounded-md bg-amber-50 text-amber-700">{q.difficulty}</span>
                           <span className="text-emerald-700">+{q.marks} / -{q.negativeMarks}</span>
+                          {q.translations && Object.keys(q.translations).length > 0 && (
+                            <span className="px-2 py-0.5 rounded-md bg-cyan-50 text-cyan-700">
+                              Translated: {Object.keys(q.translations).join(", ").toUpperCase()}
+                            </span>
+                          )}
                         </div>
                         <div className="text-sm font-semibold text-slate-900">{q.prompt}</div>
                       </div>
-                      <button
-                        onClick={() => deleteQuestion(q.id)}
-                        className="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 shrink-0"
-                        title="Delete question"
-                      >
+                      <button onClick={() => deleteQuestion(q.id)} className="p-2 rounded-xl text-slate-400 hover:text-rose-600 shrink-0">
                         <Trash2 className="w-4 h-4" />
                       </button>
                     </div>
@@ -954,7 +657,6 @@ export function AdminDashboard() {
             </div>
           )}
 
-          {/* STUDENTS TAB */}
           {activeTab === "students" && (
             <div className="space-y-6">
               <form onSubmit={handleAddStudent} className="glass-card rounded-3xl p-6 space-y-4">
@@ -963,31 +665,10 @@ export function AdminDashboard() {
                   <span>Enroll or Invite Student to Institute Portal</span>
                 </div>
                 <div className="grid sm:grid-cols-4 gap-3">
-                  <input
-                    required
-                    value={stuName}
-                    onChange={(e) => setStuName(e.target.value)}
-                    placeholder="Full Name"
-                    className="px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm"
-                  />
-                  <input
-                    required
-                    type="email"
-                    value={stuEmail}
-                    onChange={(e) => setStuEmail(e.target.value)}
-                    placeholder="student@email.com"
-                    className="px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm"
-                  />
-                  <input
-                    value={stuBatch}
-                    onChange={(e) => setStuBatch(e.target.value)}
-                    placeholder="Batch Name"
-                    className="px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm"
-                  />
-                  <button
-                    type="submit"
-                    className="px-4 py-2.5 rounded-xl bg-indigo-600 text-white font-bold text-sm hover:bg-indigo-700"
-                  >
+                  <input required value={stuName} onChange={(e) => setStuName(e.target.value)} placeholder="Full Name" className="px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+                  <input required type="email" value={stuEmail} onChange={(e) => setStuEmail(e.target.value)} placeholder="student@email.com" className="px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+                  <input value={stuBatch} onChange={(e) => setStuBatch(e.target.value)} placeholder="Batch Name" className="px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+                  <button type="submit" className="px-4 py-2.5 rounded-xl bg-indigo-600 text-white font-bold text-sm">
                     + Send Invite
                   </button>
                 </div>
@@ -1038,95 +719,79 @@ export function AdminDashboard() {
             </div>
           )}
 
-          {/* PROCTORING AUDIT TAB */}
           {activeTab === "proctoring" && (
-            <div className="space-y-6">
-              <div className="glass-card rounded-3xl p-6">
-                <h2 className="text-xl font-extrabold text-slate-900 flex items-center gap-2">
-                  <ShieldAlert className="w-5 h-5 text-rose-600" />
-                  <span>AI Proctoring &amp; Integrity Audit Feed</span>
-                </h2>
-                <p className="text-xs sm:text-sm text-slate-500 mt-1">
-                  Every real exam taken in the CBT runner automatically logs tab-switches, copy attempts, and live camera
-                  snapshots here.
-                </p>
+            <div className="glass-card rounded-3xl p-6">
+              <h2 className="text-xl font-extrabold text-slate-900 flex items-center gap-2">
+                <ShieldAlert className="w-5 h-5 text-rose-600" />
+                <span>Browser Proctoring &amp; Integrity Audit Feed</span>
+              </h2>
+              <p className="text-xs sm:text-sm text-slate-500 mt-1">
+                Logs candidate tab switches, blocked clipboard copies, and webcam check snapshots for human audit.
+              </p>
 
-                <div className="mt-5 space-y-4">
-                  {attempts.map((att) => (
-                    <div
-                      key={att.id}
-                      className={`rounded-2xl p-5 border ${
-                        att.integrityScore >= 90 ? "bg-white border-slate-200" : "bg-rose-50/60 border-rose-200"
-                      }`}
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-3">
-                        <div>
-                          <div className="font-extrabold text-slate-900">
-                            {att.studentName}{" "}
-                            <span className="text-xs font-medium text-slate-500">· {att.examTitle}</span>
-                          </div>
-                          <div className="text-xs text-slate-500">Submitted: {att.submittedAt}</div>
+              <div className="mt-5 space-y-4">
+                {attempts.map((att) => (
+                  <div
+                    key={att.id}
+                    className={`rounded-2xl p-5 border ${
+                      att.integrityScore >= 90 ? "bg-white border-slate-200" : "bg-rose-50/60 border-rose-200"
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div>
+                        <div className="font-extrabold text-slate-900">
+                          {att.studentName} <span className="text-xs font-medium text-slate-500">· {att.examTitle}</span>
                         </div>
-                        <div className="flex items-center gap-2">
-                          <span
-                            className={`px-3 py-1 rounded-full text-xs font-extrabold ${
-                              att.integrityScore >= 90
-                                ? "bg-emerald-100 text-emerald-700"
-                                : "bg-rose-600 text-white"
-                            }`}
-                          >
-                            Integrity: {att.integrityScore}%
-                          </span>
-                          <Link
-                            href={`/results/${att.id}`}
-                            className="px-3 py-1 rounded-xl bg-slate-900 text-white text-xs font-bold"
-                          >
-                            Full Report
-                          </Link>
-                        </div>
+                        <div className="text-xs text-slate-500">Submitted: {att.submittedAt}</div>
                       </div>
-
-                      {att.violations.length > 0 ? (
-                        <div className="mt-3 space-y-1.5">
-                          {att.violations.map((v) => (
-                            <div
-                              key={v.id}
-                              className="flex items-center justify-between text-xs bg-white px-3 py-2 rounded-xl border border-rose-200 text-rose-800"
-                            >
-                              <span className="flex items-center gap-2 font-semibold">
-                                <AlertTriangle className="w-3.5 h-3.5 text-rose-600" />
-                                [{v.timestamp}] {v.detail}
-                              </span>
-                              <span className="font-bold">-{v.penalty}%</span>
-                            </div>
-                          ))}
-                        </div>
-                      ) : (
-                        <div className="mt-2 text-xs text-emerald-700 font-semibold">
-                          ✓ Clean session — zero tab switches or suspicious activity detected.
-                        </div>
-                      )}
-
-                      {att.snapshots.length > 0 && (
-                        <div className="mt-3 flex flex-wrap gap-2">
-                          {att.snapshots.map((src, i) => (
-                            <img
-                              key={i}
-                              src={src}
-                              alt={`Webcam check ${i + 1}`}
-                              className="w-24 h-16 object-cover rounded-xl border border-slate-300"
-                            />
-                          ))}
-                        </div>
-                      )}
+                      <div className="flex items-center gap-2">
+                        <span
+                          className={`px-3 py-1 rounded-full text-xs font-extrabold ${
+                            att.integrityScore >= 90 ? "bg-emerald-100 text-emerald-700" : "bg-rose-600 text-white"
+                          }`}
+                        >
+                          Integrity: {att.integrityScore}%
+                        </span>
+                        <Link href={`/results/${att.id}`} className="px-3 py-1 rounded-xl bg-slate-900 text-white text-xs font-bold">
+                          Full Report
+                        </Link>
+                      </div>
                     </div>
-                  ))}
-                </div>
+
+                    {att.violations.length > 0 ? (
+                      <div className="mt-3 space-y-1.5">
+                        {att.violations.map((v) => (
+                          <div
+                            key={v.id}
+                            className="flex items-center justify-between text-xs bg-white px-3 py-2 rounded-xl border border-rose-200 text-rose-800"
+                          >
+                            <span className="flex items-center gap-2 font-semibold">
+                              <AlertTriangle className="w-3.5 h-3.5 text-rose-600" />
+                              [{v.timestamp}] {v.detail}
+                            </span>
+                            <span className="font-bold">-{v.penalty}%</span>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="mt-2 text-xs text-emerald-700 font-semibold">
+                        ✓ Clean session — zero tab switches or copy violations detected.
+                      </div>
+                    )}
+
+                    {att.snapshots.length > 0 && (
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        {att.snapshots.map((src, i) => (
+                          <img key={i} src={src} alt={`Webcam check ${i + 1}`} className="w-24 h-16 object-cover rounded-xl border border-slate-300" />
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                ))}
               </div>
             </div>
           )}
 
-          {/* WHITE-LABEL BRANDING TAB */}
           {activeTab === "branding" && (
             <div className="glass-card rounded-3xl p-6 space-y-6">
               <div>
@@ -1135,90 +800,66 @@ export function AdminDashboard() {
                   <span>White-Label Institute Customizer (Instant Live Rebrand)</span>
                 </h2>
                 <p className="text-xs sm:text-sm text-slate-500 mt-1">
-                  Change your institute name, domain, and color theme below — your Student Portal and CBT Runner update
-                  immediately.
+                  Updates your Student Portal and CBT Exam header immediately.
                 </p>
               </div>
 
               <div className="grid sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-bold text-slate-600 mb-1">Institute Name</label>
-                  <input
-                    value={branding.instituteName}
-                    onChange={(e) => updateBranding({ instituteName: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold"
-                  />
+                  <input value={branding.instituteName} onChange={(e) => updateBranding({ instituteName: e.target.value })} className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold" />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-600 mb-1">Logo Initials (2 chars)</label>
-                  <input
-                    maxLength={3}
-                    value={branding.logoInitials}
-                    onChange={(e) => updateBranding({ logoInitials: e.target.value.toUpperCase() })}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-mono uppercase"
-                  />
+                  <label className="block text-xs font-bold text-slate-600 mb-1">Logo Initials</label>
+                  <input maxLength={3} value={branding.logoInitials} onChange={(e) => updateBranding({ logoInitials: e.target.value.toUpperCase() })} className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-mono uppercase" />
                 </div>
                 <div>
                   <label className="block text-xs font-bold text-slate-600 mb-1">Custom Portal Domain</label>
-                  <input
-                    value={branding.customDomain}
-                    onChange={(e) => updateBranding({ customDomain: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm"
-                  />
+                  <input value={branding.customDomain} onChange={(e) => updateBranding({ customDomain: e.target.value })} className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
                 </div>
                 <div>
                   <label className="block text-xs font-bold text-slate-600 mb-1">Support Email</label>
-                  <input
-                    value={branding.supportEmail}
-                    onChange={(e) => updateBranding({ supportEmail: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm"
-                  />
+                  <input value={branding.supportEmail} onChange={(e) => updateBranding({ supportEmail: e.target.value })} className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
                 </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-bold text-slate-600 mb-2">Brand Gradient Theme</label>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                  {(
-                    [
-                      { id: "indigo-cyan", label: "Indigo + Cyan", grad: "from-indigo-600 to-cyan-500" },
-                      { id: "violet-rose", label: "Violet + Rose", grad: "from-violet-600 to-rose-500" },
-                      { id: "emerald-teal", label: "Emerald + Teal", grad: "from-emerald-600 to-teal-500" },
-                      { id: "amber-orange", label: "Amber + Sunset", grad: "from-amber-500 to-rose-500" },
-                    ] as const
-                  ).map((preset) => (
-                    <button
-                      key={preset.id}
-                      onClick={() => {
-                        updateBranding({ themePreset: preset.id });
-                        showToast(`Theme updated to ${preset.label}!`);
-                      }}
-                      className={`p-3 rounded-2xl border-2 text-left transition-all ${
-                        branding.themePreset === preset.id
-                          ? "border-slate-900 shadow-md"
-                          : "border-slate-200 hover:border-slate-300"
-                      }`}
-                    >
-                      <div className={`h-8 rounded-xl bg-gradient-to-r ${preset.grad} mb-2`} />
-                      <div className="text-xs font-bold text-slate-900">{preset.label}</div>
-                    </button>
-                  ))}
-                </div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                {(
+                  [
+                    { id: "indigo-cyan", label: "Indigo + Cyan", grad: "from-indigo-600 to-cyan-500" },
+                    { id: "violet-rose", label: "Violet + Rose", grad: "from-violet-600 to-rose-500" },
+                    { id: "emerald-teal", label: "Emerald + Teal", grad: "from-emerald-600 to-teal-500" },
+                    { id: "amber-orange", label: "Amber + Sunset", grad: "from-amber-500 to-rose-500" },
+                  ] as const
+                ).map((preset) => (
+                  <button
+                    key={preset.id}
+                    onClick={() => {
+                      updateBranding({ themePreset: preset.id });
+                      showToast(`Theme updated to ${preset.label}!`);
+                    }}
+                    className={`p-3 rounded-2xl border-2 text-left transition-all ${
+                      branding.themePreset === preset.id ? "border-slate-900 shadow-md" : "border-slate-200"
+                    }`}
+                  >
+                    <div className={`h-8 rounded-xl bg-gradient-to-r ${preset.grad} mb-2`} />
+                    <div className="text-xs font-bold text-slate-900">{preset.label}</div>
+                  </button>
+                ))}
               </div>
 
               <div className="pt-2 flex items-center justify-between border-t border-slate-100">
                 <div className="text-xs text-slate-600">
-                  Active Coupons: <strong>SCHOLAR50</strong> (50% off), <strong>WELCOME20</strong> (20% off)
+                  Coupons: <strong>SCHOLAR50</strong> (50% off), <strong>WELCOME20</strong> (20% off)
                 </div>
-                <Link
-                  href="/portal"
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-indigo-600"
-                >
+                <Link href="/portal" className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">
                   <Award className="w-4 h-4" /> Preview Branded Portal →
                 </Link>
               </div>
             </div>
           )}
+
+          {activeTab === "integrations" && <IntegrationsAndSalesSection onToast={showToast} />}
         </main>
       </div>
     </div>

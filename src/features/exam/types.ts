@@ -1,6 +1,14 @@
+import type { AiProviderId } from "@/lib/ai/providers";
+
 export type QuestionType = "mcq" | "multi" | "numerical" | "subjective";
 export type DifficultyLevel = "Easy" | "Medium" | "Hard";
 export type ProctoringMode = "Off" | "Standard" | "Strict AI";
+
+export interface QuestionTranslation {
+  prompt: string;
+  options?: string[];
+  explanation?: string;
+}
 
 export interface Question {
   id: string;
@@ -12,7 +20,8 @@ export interface Question {
   promptHi?: string;
   options?: string[];
   optionsHi?: string[];
-  correctAnswer: string; // For mcq: option index string "0".."3"; multi: "0,2"; numerical: "42"; subjective: rubric keywords
+  translations?: Record<string, QuestionTranslation>;
+  correctAnswer: string;
   marks: number;
   negativeMarks: number;
   explanation: string;
@@ -74,7 +83,7 @@ export interface ExamAttempt {
   passed: boolean;
   integrityScore: number;
   violations: ProctoringViolation[];
-  snapshots: string[]; // data URLs or placeholder tags
+  snapshots: string[];
   sectionBreakdown: Array<{
     subject: string;
     total: number;
@@ -125,6 +134,7 @@ export interface LiveClassSession {
   attendeesCount: number;
   accentColor: string;
   summary: string;
+  videoUrl?: string;
 }
 
 export interface InstituteBranding {
@@ -135,5 +145,37 @@ export interface InstituteBranding {
   themePreset: "indigo-cyan" | "violet-rose" | "emerald-teal" | "amber-orange";
   supportEmail: string;
   enablePaymentGateway: boolean;
-  activeCoupons: Record<string, number>; // e.g. SCHOLAR50 -> 50% off
+  activeCoupons: Record<string, number>;
+}
+
+export interface AiCreditEntry {
+  id: string;
+  timestamp: string;
+  provider: AiProviderId;
+  model: string;
+  action: string;
+  creditsUsed: number;
+  tokensEstimated: number;
+}
+
+export interface SalesOrder {
+  id: string;
+  timestamp: string;
+  buyerEmail: string;
+  itemTitle: string;
+  gateway: "razorpay" | "stripe" | "demo";
+  amount: number;
+  currency: "INR" | "USD";
+  couponCode?: string;
+  status: "paid" | "sandbox_paid";
+}
+
+export interface AiRouterConfig {
+  provider: AiProviderId;
+  model: string;
+  baseUrl: string;
+  apiKey: string;
+  monthlyCreditLimit: number;
+  creditsUsed: number;
+  planTier: "free" | "growth" | "pro";
 }

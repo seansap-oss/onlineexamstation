@@ -22,8 +22,9 @@ import {
   X,
 } from "lucide-react";
 import { BrandHeader } from "@/components/BrandHeader";
+import { CheckoutModal } from "@/components/CheckoutModal";
 import { useExamStationStore } from "../store/useExamStationStore";
-import type { LiveClassSession } from "../types";
+import type { CourseBundle, LiveClassSession } from "../types";
 
 type PortalTab = "exams" | "store" | "classes" | "results";
 
@@ -33,13 +34,6 @@ export function StudentPortal() {
   const [activeTab, setActiveTab] = useState<PortalTab>(
     ["exams", "store", "classes", "results"].includes(initialTab) ? initialTab : "exams"
   );
-
-  useEffect(() => {
-    const t = searchParams?.get("tab") as PortalTab;
-    if (t && ["exams", "store", "classes", "results"].includes(t)) {
-      setActiveTab(t);
-    }
-  }, [searchParams]);
 
   const {
     branding,
@@ -53,11 +47,23 @@ export function StudentPortal() {
     unlockBundle,
   } = useExamStationStore();
 
+  useEffect(() => {
+    const t = searchParams?.get("tab") as PortalTab;
+    if (t && ["exams", "store", "classes", "results"].includes(t)) {
+      setActiveTab(t);
+    }
+    const paid = searchParams?.get("paid");
+    const item = searchParams?.get("item");
+    if (paid === "1" && item) {
+      unlockBundle(item);
+    }
+  }, [searchParams, unlockBundle]);
+
   const [couponInput, setCouponInput] = useState("");
   const [appliedCoupon, setAppliedCoupon] = useState<{ code: string; discount: number } | null>(null);
+  const [checkoutBundle, setCheckoutBundle] = useState<CourseBundle | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
-  // Live Class Modal State
   const [activeClass, setActiveClass] = useState<LiveClassSession | null>(null);
   const [handRaised, setHandRaised] = useState(false);
   const [chatMsg, setChatMsg] = useState("");
@@ -102,8 +108,23 @@ export function StudentPortal() {
         </div>
       )}
 
+      {checkoutBundle && (
+        <CheckoutModal
+          open={Boolean(checkoutBundle)}
+          onClose={() => setCheckoutBundle(null)}
+          itemId={checkoutBundle.id}
+          itemType="bundle_purchase"
+          title={checkoutBundle.title}
+          priceInr={checkoutBundle.priceInr}
+          priceUsd={checkoutBundle.priceUsd}
+          onSuccess={() => {
+            unlockBundle(checkoutBundle.id);
+            notify(`Purchased & unlocked "${checkoutBundle.title}"!`);
+          }}
+        />
+      )}
+
       <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 py-6 space-y-6 flex-1">
-        {/* Branded Hero Welcome */}
         <div className="rounded-3xl bg-hero-vivid text-white p-6 sm:p-8 shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-6 relative overflow-hidden">
           <div className="pointer-events-none absolute -right-12 -top-12 w-72 h-72 rounded-full bg-cyan-400/20 blur-3xl" />
           <div className="relative space-y-2">
@@ -143,7 +164,6 @@ export function StudentPortal() {
           </div>
         </div>
 
-        {/* MY EXAMS TAB */}
         {activeTab === "exams" && (
           <div className="grid md:grid-cols-2 gap-6">
             {publishedExams.map((ex) => {
@@ -202,15 +222,14 @@ export function StudentPortal() {
           </div>
         )}
 
-        {/* TEST SERIES STORE TAB */}
         {activeTab === "store" && (
           <div className="space-y-6">
             <div className="glass-card rounded-3xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
                 <h2 className="text-xl font-extrabold text-slate-900">Course &amp; Test Series Storefront</h2>
                 <p className="text-xs sm:text-sm text-slate-500">
-                  Built-in monetization with discount coupons. Try <strong>SCHOLAR50</strong> (50% off) or{" "}
-                  <strong>WELCOME20</strong>!
+                  Accepts <strong>Razorpay (INR)</strong> &amp; <strong>Stripe (International)</strong>. Try{" "}
+                  <strong>SCHOLAR50</strong> (50% off) or <strong>WELCOME20</strong>!
                 </p>
               </div>
               <div className="flex items-center gap-2">
@@ -238,6 +257,9 @@ export function StudentPortal() {
                 const finalInr = appliedCoupon
                   ? Math.round(b.priceInr * (1 - appliedCoupon.discount / 100))
                   : b.priceInr;
+                const finalUsd = appliedCoupon
+                  ? Math.round(b.priceUsd * (1 - appliedCoupon.discount / 100))
+                  : b.priceUsd;
 
                 return (
                   <div key={b.id} className="glass-card rounded-3xl overflow-hidden shadow-sm flex flex-col">
@@ -265,12 +287,8 @@ export function StudentPortal() {
                       <div className="pt-4 border-t border-slate-100 flex items-center justify-between">
                         <div>
                           <span className="text-2xl font-extrabold text-slate-900">₹{finalInr}</span>
+                          <span className="ml-2 text-xs font-bold text-cyan-700">/ ${finalUsd}</span>
                           <span className="ml-2 text-xs line-through text-slate-400">₹{b.originalInr}</span>
-                          {appliedCoupon && (
-                            <span className="ml-2 text-[11px] font-bold text-emerald-600">
-                              {appliedCoupon.discount}% OFF
-                            </span>
-                          )}
                         </div>
                         {owned ? (
                           <span className="px-4 py-2 rounded-xl bg-emerald-100 text-emerald-700 text-xs font-extrabold">
@@ -278,13 +296,10 @@ export function StudentPortal() {
                           </span>
                         ) : (
                           <button
-                            onClick={() => {
-                              unlockBundle(b.id);
-                              notify(`Unlocked "${b.title}"! Linked exams are now ready.`);
-                            }}
+                            onClick={() => setCheckoutBundle(b)}
                             className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-extrabold hover:bg-indigo-700 shadow"
                           >
-                            <CreditCard className="w-4 h-4" /> Unlock Now (Demo Pay)
+                            <CreditCard className="w-4 h-4" /> Buy with Razorpay / Stripe
                           </button>
                         )}
                       </div>
@@ -296,7 +311,6 @@ export function StudentPortal() {
           </div>
         )}
 
-        {/* LIVE CLASSES TAB */}
         {activeTab === "classes" && (
           <div className="grid md:grid-cols-3 gap-6">
             {liveClasses.map((cls) => (
@@ -322,7 +336,7 @@ export function StudentPortal() {
                     className="w-full py-2.5 rounded-xl bg-slate-900 text-white text-xs font-extrabold hover:bg-indigo-600 flex items-center justify-center gap-1.5"
                   >
                     <Video className="w-4 h-4" />
-                    <span>{cls.status === "RECORDED" ? "Watch HD Recording" : "Join Live Classroom"}</span>
+                    <span>{cls.status === "RECORDED" ? "Watch Recording" : "Open Interactive Classroom"}</span>
                   </button>
                 </div>
               </div>
@@ -330,7 +344,6 @@ export function StudentPortal() {
           </div>
         )}
 
-        {/* MY RESULTS TAB */}
         {activeTab === "results" && (
           <div className="glass-card rounded-3xl p-6 space-y-4">
             <h2 className="text-xl font-extrabold text-slate-900">Your Exam Scorecards &amp; Rank History</h2>
@@ -371,11 +384,10 @@ export function StudentPortal() {
         )}
       </div>
 
-      {/* Interactive Live Classroom Modal */}
       {activeClass && (
         <div className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl max-w-4xl w-full overflow-hidden shadow-2xl grid md:grid-cols-12">
-            <div className="md:col-span-8 bg-slate-900 text-white p-6 flex flex-col justify-between min-h-[340px]">
+            <div className="md:col-span-8 bg-slate-900 text-white p-6 flex flex-col justify-between min-h-[360px]">
               <div className="flex items-center justify-between">
                 <span className="px-3 py-1 rounded-full bg-rose-500/25 border border-rose-400/40 text-rose-200 text-xs font-bold">
                   ● {activeClass.status} · {activeClass.attendeesCount} Attending
@@ -388,12 +400,27 @@ export function StudentPortal() {
                 </button>
               </div>
 
-              <div className="my-6 rounded-2xl bg-gradient-to-br from-indigo-900/80 to-slate-800 border border-white/15 p-6 text-center space-y-2">
-                <Sparkles className="w-8 h-8 text-cyan-300 mx-auto" />
-                <div className="text-lg font-extrabold">{activeClass.title}</div>
-                <div className="text-xs text-cyan-200">{activeClass.instructor}</div>
-                <p className="text-xs text-slate-300 max-w-md mx-auto pt-2">{activeClass.summary}</p>
-              </div>
+              {activeClass.videoUrl ? (
+                <div className="my-4 aspect-video rounded-2xl overflow-hidden border border-white/15 bg-black">
+                  <iframe
+                    src={activeClass.videoUrl}
+                    className="w-full h-full"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowFullScreen
+                    title={activeClass.title}
+                  />
+                </div>
+              ) : (
+                <div className="my-6 rounded-2xl bg-gradient-to-br from-indigo-900/80 to-slate-800 border border-white/15 p-6 text-center space-y-2">
+                  <Sparkles className="w-8 h-8 text-cyan-300 mx-auto" />
+                  <div className="text-lg font-extrabold">{activeClass.title}</div>
+                  <div className="text-xs text-cyan-200">{activeClass.instructor}</div>
+                  <p className="text-xs text-slate-300 max-w-md mx-auto pt-2">{activeClass.summary}</p>
+                  <p className="text-[11px] text-amber-300 pt-1">
+                    Add a YouTube Live / Zoom embed URL in Admin Studio to stream live video directly here.
+                  </p>
+                </div>
+              )}
 
               <div className="flex items-center justify-between">
                 <div className="text-xs text-emerald-300 font-semibold">

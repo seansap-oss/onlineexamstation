@@ -3,7 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { GraduationCap, LayoutDashboard, PlayCircle, Sparkles, UserCheck } from "lucide-react";
+import { GraduationCap, LayoutDashboard, LogIn, PlayCircle, Sparkles, UserCheck } from "lucide-react";
 import { useExamStationStore } from "@/features/exam/store/useExamStationStore";
 
 const THEME_GRADIENTS: Record<string, string> = {
@@ -27,6 +27,7 @@ export function BrandHeader({ whiteLabelMode = false }: { whiteLabelMode?: boole
     { href: "/admin", label: "Institute Admin", icon: LayoutDashboard },
     { href: "/portal", label: "Student Portal", icon: UserCheck },
     { href: "/exam/exam-jee-14", label: "Live CBT Demo", icon: PlayCircle },
+    { href: "/login", label: "Sign In", icon: LogIn },
   ];
 
   return (
@@ -49,7 +50,7 @@ export function BrandHeader({ whiteLabelMode = false }: { whiteLabelMode?: boole
           </div>
         </Link>
 
-        <nav className="flex items-center gap-1 sm:gap-2 overflow-x-auto">
+        <nav className="flex items-center gap-1 sm:gap-1.5 overflow-x-auto">
           {navItems.map((item) => {
             const Icon = item.icon;
             const active =
