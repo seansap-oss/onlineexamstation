@@ -350,7 +350,7 @@ export default function HomePage() {
           <div className="lg:col-span-3">
             <div className="h-56 sm:h-64 rounded-sm overflow-hidden border border-slate-200 bg-slate-100">
               <img
-                src="/images/hero-studio.png"
+                src="/images/hero-studio.jpg"
                 alt="Assessment studio workspace"
                 className="w-full h-full object-cover"
               />
