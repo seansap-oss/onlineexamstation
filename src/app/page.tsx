@@ -9,11 +9,10 @@ import {
   Check,
   CheckCircle2,
   FileText,
-  Globe2,
   Layers,
   PenTool,
-  Play,
   Shield,
+  Star,
 } from "lucide-react";
 import { BrandHeader } from "@/components/BrandHeader";
 import { CheckoutModal } from "@/components/CheckoutModal";
@@ -38,45 +37,45 @@ export default function HomePage() {
 
   const capabilities = [
     {
+      num: "01",
       title: "PDF & Syllabus to Exam",
-      desc: "Upload a PDF textbook chapter, lecture notes, or worksheet and convert it into structured multiple-choice and essay questions.",
+      desc: "Upload a PDF chapter, lecture notes, or worksheet and convert it into structured multiple-choice and essay questions.",
       icon: FileText,
-      accent: "bg-indigo-50 text-indigo-700 border-indigo-100",
       href: "/admin?tab=ai",
     },
     {
+      num: "02",
       title: "AI Essay & Rubric Grading",
-      desc: "Students can write full short answers and essays. Grade written responses against your rubric with clear strengths and feedback.",
+      desc: "Students write full short answers and essays. Grade responses against your rubric with clear strengths and feedback.",
       icon: PenTool,
-      accent: "bg-emerald-50 text-emerald-700 border-emerald-100",
       href: "/results/att-demo-2",
     },
     {
-      title: "Timed CBT & Question Palette",
-      desc: "Clean exam workspace with section tabs, negative marking, mark-for-review, numerical inputs, and multi-language paper switching.",
+      num: "03",
+      title: "Timed CBT & Palette",
+      desc: "Clean exam workspace with section tabs, negative marking, mark-for-review, numerical inputs, and multi-language switching.",
       icon: BookOpen,
-      accent: "bg-sky-50 text-sky-700 border-sky-100",
       href: "/exam/exam-jee-14",
     },
     {
+      num: "04",
       title: "Browser & Webcam Integrity",
-      desc: "Full-screen mode, tab-switch tracking, copy protection, and periodic webcam snapshots reviewed in your admin audit log.",
+      desc: "Full-screen mode, tab-switch alerts, copy protection, and periodic webcam snapshots reviewed in your admin audit log.",
       icon: Shield,
-      accent: "bg-rose-50 text-rose-700 border-rose-100",
       href: "/admin?tab=proctoring",
     },
     {
+      num: "05",
       title: "Scorecards & PDF Certificates",
-      desc: "Automatic grading, section accuracy charts, topper benchmarks, solution explanations, and downloadable PDF merit certificates.",
+      desc: "Automatic grading, section accuracy charts, topper benchmarks, solution explanations, and downloadable PDF certificates.",
       icon: BarChart3,
-      accent: "bg-amber-50 text-amber-700 border-amber-100",
       href: "/results/att-demo-1",
     },
     {
+      num: "06",
       title: "Branded Academy Portal",
-      desc: "Set your school or institute name, logo, colors, and course bundles so students take tests and attend classes in your own space.",
+      desc: "Set your school or institute name, logo, colors, and course bundles so students learn and test inside your own space.",
       icon: Layers,
-      accent: "bg-violet-50 text-violet-700 border-violet-100",
       href: "/portal",
     },
   ];
@@ -133,11 +132,11 @@ export default function HomePage() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#faf9f6] text-slate-900 flex flex-col">
+    <div className="min-h-screen bg-[#f8f9fb] text-slate-900 flex flex-col">
       <BrandHeader />
 
       {bannerToast && (
-        <div className="fixed bottom-5 right-5 z-50 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl text-sm font-semibold flex items-center gap-2">
+        <div className="fixed bottom-5 right-5 z-50 bg-[#0E172E] text-white px-4 py-3 rounded-lg shadow-xl text-sm font-semibold flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4 text-emerald-400" />
           <span>{bannerToast}</span>
         </div>
@@ -161,126 +160,159 @@ export default function HomePage() {
         />
       )}
 
-      {/* Clean Editorial Hero */}
-      <section className="border-b border-slate-200/80 bg-gradient-to-b from-white via-[#f8fafc] to-[#faf9f6]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-14 sm:py-20 grid lg:grid-cols-12 gap-12 items-center">
-          <div className="lg:col-span-6 space-y-6">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-100 border border-slate-200 text-xs font-semibold text-slate-700">
-              <Globe2 className="w-3.5 h-3.5 text-indigo-600" />
-              <span>Built for schools, academies, and teams worldwide</span>
+      {/* Swiss-Editorial Split Hero with Subtle Dot Texture */}
+      <section className="relative overflow-hidden bg-white border-b border-slate-200/80">
+        {/* Subtle side dot-matrix decoration */}
+        <div className="pointer-events-none absolute inset-y-0 left-0 w-24 bg-dot-grid opacity-55 hidden xl:block" />
+        <div className="pointer-events-none absolute inset-y-0 right-0 w-24 bg-dot-grid opacity-55 hidden xl:block" />
+
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 pt-12 pb-10 lg:pt-16 lg:pb-12">
+          <div className="grid lg:grid-cols-12 gap-10 items-center">
+            {/* Left Copy Column */}
+            <div className="lg:col-span-6 space-y-6">
+              <div className="space-y-2">
+                <div className="text-base font-extrabold text-slate-900 tracking-tight flex items-center">
+                  <span className="text-[#0E172E]">E</span>
+                  <span className="text-emerald-500 mx-0.5">·</span>
+                  <span>author</span>
+                </div>
+                <div className="text-[11px] font-bold uppercase tracking-[0.18em] text-indigo-600">
+                  EDUCATION · ASSESSMENT INFRASTRUCTURE
+                </div>
+              </div>
+
+              <h1 className="text-4xl sm:text-5xl lg:text-[52px] font-semibold tracking-tight text-slate-950 leading-[1.07]">
+                The assessment infrastructure behind modern learning.
+              </h1>
+
+              <p className="text-sm sm:text-base text-slate-500 leading-relaxed max-w-md">
+                Upload PDFs, run timed exams in any language, and grade multiple-choice and essay answers in one clean
+                platform.
+              </p>
+
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <Link
+                  href="/admin"
+                  className="inline-flex items-center justify-center px-5 py-3 rounded-md bg-[#0E172E] hover:bg-indigo-800 text-white font-semibold text-sm transition-colors"
+                >
+                  Open Admin Studio
+                </Link>
+                <a
+                  href="#capabilities"
+                  className="inline-flex items-center justify-center px-5 py-3 rounded-md bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 font-semibold text-sm transition-colors"
+                >
+                  Know the features
+                </a>
+              </div>
+
+              {/* Trust Rating Row */}
+              <div className="pt-2 space-y-0.5">
+                <div className="flex items-center gap-1.5">
+                  <div className="flex items-center gap-0.5 text-amber-400">
+                    {[1, 2, 3, 4, 5].map((n) => (
+                      <Star key={n} className="w-4 h-4 fill-amber-400 text-amber-400" />
+                    ))}
+                  </div>
+                  <span className="text-sm font-bold text-slate-900 ml-1">4.9</span>
+                </div>
+                <div className="text-xs text-slate-500">
+                  from <span className="underline decoration-slate-300">120+ schools &amp; academies</span>
+                </div>
+              </div>
             </div>
 
-            <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-slate-900 leading-[1.1]">
-              Create, proctor, and grade online exams in one place.
-            </h1>
+            {/* Right Visual + Stacked Overlapping Metric Cards */}
+            <div className="lg:col-span-6 relative">
+              <div className="relative h-[400px] sm:h-[460px] w-full pr-6 sm:pr-12">
+                <div className="h-full w-full rounded-sm overflow-hidden bg-slate-100 border border-slate-200 relative">
+                  <img
+                    src="/images/hero-studio.jpg"
+                    alt="Modern online assessment workstation"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
 
-            <p className="text-base sm:text-lg text-slate-600 leading-relaxed max-w-xl">
-              Upload a PDF or enter a topic to generate multiple-choice and essay exams with AI. Deliver timed tests in
-              any language, monitor integrity, and give students instant scorecards and certificates.
-            </p>
+                {/* 3 Stacked Signature Cards */}
+                <div className="absolute right-0 top-12 flex flex-col items-end space-y-0 shadow-2xl">
+                  {/* Top Navy Card */}
+                  <div className="w-36 sm:w-44 bg-[#0E172E] text-white p-4 sm:p-5">
+                    <div className="text-2xl sm:text-3xl font-bold tracking-tight">{exams.length + 2}</div>
+                    <div className="text-[11px] text-slate-300 leading-snug mt-1">
+                      assessment &amp; grading modules
+                    </div>
+                  </div>
 
-            <div className="flex flex-wrap items-center gap-3 pt-1">
-              <Link
-                href="/admin"
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-slate-900 hover:bg-indigo-700 text-white font-bold text-sm shadow-sm transition-colors"
-              >
-                <span>Open Teacher &amp; Admin Studio</span>
-                <ArrowRight className="w-4 h-4" />
-              </Link>
+                  {/* Middle Periwinkle Card */}
+                  <div className="w-44 sm:w-52 bg-[#5B5CEB] text-white p-4 sm:p-5">
+                    <div className="text-2xl sm:text-3xl font-bold tracking-tight">11+</div>
+                    <div className="text-[11px] text-indigo-100 leading-snug mt-1">
+                      exam languages supported
+                    </div>
+                  </div>
 
-              <Link
-                href="/exam/exam-jee-14"
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 font-bold text-sm transition-colors"
-              >
-                <Play className="w-4 h-4 text-indigo-600" />
-                <span>Try Live Sample Exam</span>
-              </Link>
+                  {/* Bottom Mint-to-Violet Gradient Card with Trendline */}
+                  <div className="w-52 sm:w-64 bg-gradient-to-br from-[#6EE7B7] via-[#38BDF8] to-[#6366F1] text-white p-4 sm:p-5">
+                    <div className="flex items-baseline gap-1.5">
+                      <span className="text-2xl sm:text-3xl font-bold tracking-tight">{questions.length}+</span>
+                      <span className="text-xs font-semibold text-white/90">Questions</span>
+                    </div>
+                    <div className="text-[11px] text-white/90">ready &amp; auto-graded</div>
 
-              <Link
-                href="/portal"
-                className="inline-flex items-center gap-1.5 px-4 py-3 text-sm font-bold text-indigo-700 hover:text-indigo-900"
-              >
-                <span>Student Portal →</span>
-              </Link>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-6 pt-3 text-xs font-semibold text-slate-500 border-t border-slate-200/80">
-              <span>✓ {exams.length} ready-to-test sample exams</span>
-              <span>✓ {questions.length}+ seeded questions</span>
-              <span>✓ PDF upload &amp; AI essay grading</span>
+                    <div className="mt-3 flex items-end justify-between">
+                      <svg viewBox="0 0 160 44" className="w-40 h-10 overflow-visible">
+                        <polyline
+                          fill="none"
+                          stroke="rgba(255,255,255,0.9)"
+                          strokeWidth="2"
+                          points="0,38 22,30 42,33 65,20 88,24 114,8 135,14 156,4"
+                        />
+                      </svg>
+                      <span className="text-sm font-bold">↑</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
 
-          {/* Crisp Human-Designed Interactive Product Sheet */}
-          <div className="lg:col-span-6">
-            <div className="bg-white rounded-2xl border border-slate-200 shadow-xl shadow-slate-200/60 overflow-hidden">
-              <div className="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between text-xs">
-                <div className="font-bold text-slate-800">Sample Exam · Physics &amp; Essay Assessment</div>
-                <span className="px-2.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700 font-semibold border border-emerald-200">
-                  Auto-Graded + Essay Rubric
-                </span>
+          {/* 6-Cell Monochrome Partner / Use-Case Strip */}
+          <div className="mt-12 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 border border-slate-200 bg-white divide-y sm:divide-y-0 sm:divide-x divide-slate-200">
+            {[
+              "UNIVERSITIES",
+              "COACHING HUBS",
+              "STEM OLYMPIADS",
+              "CIVIL EXAMS",
+              "CORP HIRING",
+              "K-12 SCHOOLS",
+            ].map((label) => (
+              <div
+                key={label}
+                className="h-16 flex items-center justify-center px-4 text-xs font-extrabold tracking-[0.16em] text-slate-400 hover:text-slate-700 transition-colors"
+              >
+                {label}
               </div>
-
-              <div className="p-6 space-y-5">
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
-                    <span>Question 1 · Multiple Choice</span>
-                    <span className="font-mono text-slate-700">44:15 remaining</span>
-                  </div>
-                  <p className="text-sm font-bold text-slate-900">
-                    A projectile is launched at 45° with initial speed v₀ = 20 m/s (g = 10 m/s²). What is its maximum
-                    horizontal range?
-                  </p>
-                  <div className="grid grid-cols-2 gap-2 pt-1 text-xs">
-                    {["A. 20 m", "B. 40 m", "C. 60 m", "D. 80 m"].map((opt, idx) => (
-                      <div
-                        key={opt}
-                        className={`px-3 py-2.5 rounded-lg border font-semibold ${
-                          idx === 1
-                            ? "bg-indigo-50 border-indigo-400 text-indigo-900"
-                            : "bg-white border-slate-200 text-slate-600"
-                        }`}
-                      >
-                        {opt}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="pt-4 border-t border-slate-100 space-y-2">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-semibold text-slate-500">Question 2 · Written Essay</span>
-                    <span className="font-bold text-emerald-700">AI Rubric Score: 8.5 / 10</span>
-                  </div>
-                  <div className="rounded-xl bg-slate-50 border border-slate-200 p-3 text-xs text-slate-700 leading-relaxed">
-                    &ldquo;Using pre-signed object storage URLs lets 10,000 students upload proctoring frames directly
-                    without overloading the web server...&rdquo;
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-between pt-2 text-xs">
-                  <Link href="/admin?tab=ai" className="font-bold text-indigo-700 hover:underline">
-                    Upload PDF to create exam →
-                  </Link>
-                  <Link href="/results/att-demo-2" className="font-bold text-slate-700 hover:text-slate-950">
-                    View Essay Grade Report →
-                  </Link>
-                </div>
-              </div>
-            </div>
+            ))}
           </div>
         </div>
       </section>
 
-      {/* Core Capabilities */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 py-16 w-full">
-        <div className="max-w-2xl mb-10">
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-            Everything needed to run real online assessments
-          </h2>
-          <p className="mt-2 text-slate-600 text-sm sm:text-base">
-            Designed for clarity for teachers, school owners, and students — without clutter.
-          </p>
+      {/* Capabilities Strip — What We Do (Clean 6-Point Grid right after Hero) */}
+      <section id="capabilities" className="max-w-7xl mx-auto px-4 sm:px-6 py-16 w-full">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
+          <div>
+            <div className="text-[11px] font-bold uppercase tracking-[0.18em] text-indigo-600">
+              PLATFORM CAPABILITIES
+            </div>
+            <h2 className="mt-2 text-2xl sm:text-3xl font-semibold tracking-tight text-slate-950">
+              What you can do with ExamStation
+            </h2>
+          </div>
+          <Link
+            href="/portal"
+            className="text-sm font-semibold text-indigo-700 hover:text-indigo-900 inline-flex items-center gap-1"
+          >
+            Open Student Portal <ArrowRight className="w-4 h-4" />
+          </Link>
         </div>
 
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -290,20 +322,21 @@ export default function HomePage() {
               <Link
                 key={item.title}
                 href={item.href}
-                className="group bg-white rounded-2xl border border-slate-200 p-6 hover:border-indigo-300 hover:shadow-md transition-all flex flex-col justify-between"
+                className="group bg-white rounded-xl border border-slate-200 p-6 hover:border-indigo-400 hover:shadow-md transition-all flex flex-col justify-between"
               >
                 <div>
-                  <div className={`w-11 h-11 rounded-xl border flex items-center justify-center mb-4 ${item.accent}`}>
-                    <Icon className="w-5 h-5" />
+                  <div className="flex items-center justify-between mb-4">
+                    <span className="text-xs font-mono font-bold text-slate-400">{item.num}</span>
+                    <div className="w-9 h-9 rounded-lg bg-slate-100 text-[#0E172E] group-hover:bg-[#0E172E] group-hover:text-white flex items-center justify-center transition-colors">
+                      <Icon className="w-4 h-4" />
+                    </div>
                   </div>
-                  <h3 className="text-base font-bold text-slate-900 group-hover:text-indigo-700 transition-colors">
-                    {item.title}
-                  </h3>
+                  <h3 className="text-base font-bold text-slate-950">{item.title}</h3>
                   <p className="mt-2 text-sm text-slate-600 leading-relaxed">{item.desc}</p>
                 </div>
-                <div className="mt-5 pt-4 border-t border-slate-100 text-xs font-bold text-indigo-700 flex items-center justify-between">
-                  <span>Open tool</span>
-                  <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+                <div className="mt-5 pt-4 border-t border-slate-100 text-xs font-bold text-[#0E172E] group-hover:text-indigo-700 flex items-center justify-between">
+                  <span>Open module</span>
+                  <ArrowRight className="w-4 h-4" />
                 </div>
               </Link>
             );
@@ -311,29 +344,39 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Universal Global Readiness Strip */}
-      <section className="border-y border-slate-200 bg-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12 grid md:grid-cols-3 gap-8">
-          <div>
-            <div className="text-xs font-bold uppercase tracking-wider text-indigo-700">Schools &amp; Universities</div>
-            <h3 className="mt-1 text-lg font-bold text-slate-900">Midterms, Finals &amp; Homework</h3>
-            <p className="mt-1.5 text-sm text-slate-600">
-              Turn lecture PDFs into timed quizzes with multiple-choice, numerical, and AI-graded essay sections.
-            </p>
+      {/* Editorial Company Statement Section (Matching Reference Bottom Band) */}
+      <section className="bg-white border-y border-slate-200/80">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-16 lg:py-20 grid lg:grid-cols-12 gap-10 items-center">
+          <div className="lg:col-span-3">
+            <div className="h-56 sm:h-64 rounded-sm overflow-hidden border border-slate-200 bg-slate-100">
+              <img
+                src="/images/hero-studio.png"
+                alt="Assessment studio workspace"
+                className="w-full h-full object-cover"
+              />
+            </div>
           </div>
-          <div>
-            <div className="text-xs font-bold uppercase tracking-wider text-emerald-700">Coaching &amp; Test Prep</div>
-            <h3 className="mt-1 text-lg font-bold text-slate-900">Entrance &amp; Civil Service Mocks</h3>
-            <p className="mt-1.5 text-sm text-slate-600">
-              Deliver practice test series in any language with rank percentiles, topper comparisons, and course bundles.
+
+          <div className="lg:col-span-9">
+            <p className="text-2xl sm:text-4xl font-medium tracking-tight leading-[1.22] text-slate-950">
+              We are an educational technology platform in{" "}
+              <span className="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-[#0E172E] text-white align-middle mx-1">
+                <Check className="w-5 h-5 text-emerald-400" />
+              </span>{" "}
+              online testing and automated grading:{" "}
+              <span className="text-slate-400">
+                one platform, three divisions, turning syllabi, PDFs, and written responses into reliable, fair, and
+                verifiable student results.
+              </span>
             </p>
-          </div>
-          <div>
-            <div className="text-xs font-bold uppercase tracking-wider text-amber-700">Companies &amp; Certifications</div>
-            <h3 className="mt-1 text-lg font-bold text-slate-900">Hiring &amp; Compliance Checks</h3>
-            <p className="mt-1.5 text-sm text-slate-600">
-              Screen candidates remotely with browser tab monitoring, webcam verification, and instant rubric reports.
-            </p>
+            <div className="mt-6 flex flex-wrap gap-4 text-sm font-semibold">
+              <Link href="/admin?tab=ai" className="text-[#0E172E] underline underline-offset-4 hover:text-indigo-700">
+                Upload PDF to create an exam
+              </Link>
+              <Link href="/results/att-demo-2" className="text-slate-600 hover:text-slate-950">
+                Inspect AI Essay Rubric Report →
+              </Link>
+            </div>
           </div>
         </div>
       </section>
@@ -342,25 +385,25 @@ export default function HomePage() {
       <section className="max-w-7xl mx-auto px-4 sm:px-6 py-16 w-full">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
           <div>
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+            <h2 className="text-2xl sm:text-3xl font-semibold text-slate-950 tracking-tight">
               Simple, transparent plans
             </h2>
-            <p className="mt-1 text-sm text-slate-600">Start free today. Upgrade only when your student roster grows.</p>
+            <p className="mt-1 text-sm text-slate-600">Start free today. Upgrade when your student roster grows.</p>
           </div>
 
-          <div className="inline-flex rounded-xl bg-white border border-slate-200 p-1 self-start">
+          <div className="inline-flex rounded-md bg-white border border-slate-200 p-1 self-start">
             <button
               onClick={() => setCurrency("USD")}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold ${
-                currency === "USD" ? "bg-slate-900 text-white" : "text-slate-600"
+              className={`px-3.5 py-1.5 rounded text-xs font-bold ${
+                currency === "USD" ? "bg-[#0E172E] text-white" : "text-slate-600"
               }`}
             >
               USD ($)
             </button>
             <button
               onClick={() => setCurrency("INR")}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold ${
-                currency === "INR" ? "bg-slate-900 text-white" : "text-slate-600"
+              className={`px-3.5 py-1.5 rounded text-xs font-bold ${
+                currency === "INR" ? "bg-[#0E172E] text-white" : "text-slate-600"
               }`}
             >
               INR (₹)
@@ -372,9 +415,9 @@ export default function HomePage() {
           {plans.map((plan) => (
             <div
               key={plan.id}
-              className={`rounded-2xl p-7 flex flex-col justify-between ${
+              className={`rounded-xl p-7 flex flex-col justify-between ${
                 plan.highlight
-                  ? "bg-slate-900 text-white shadow-xl border border-slate-800"
+                  ? "bg-[#0E172E] text-white shadow-xl"
                   : "bg-white border border-slate-200 text-slate-900"
               }`}
             >
@@ -382,15 +425,15 @@ export default function HomePage() {
                 <div className="flex items-center justify-between">
                   <h3 className="text-lg font-bold">{plan.name}</h3>
                   {plan.highlight && (
-                    <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-500 text-white">
-                      Recommended
+                    <span className="text-[11px] font-bold px-2.5 py-0.5 rounded bg-[#5B5CEB] text-white">
+                      Popular
                     </span>
                   )}
                 </div>
                 <p className={`mt-1.5 text-xs ${plan.highlight ? "text-slate-300" : "text-slate-500"}`}>{plan.desc}</p>
 
                 <div className="mt-5 flex items-baseline gap-1">
-                  <span className="text-4xl font-extrabold">
+                  <span className="text-4xl font-bold">
                     {currency === "USD" ? `$${plan.usd}` : `₹${plan.inr.toLocaleString("en-IN")}`}
                   </span>
                   <span className={`text-sm ${plan.highlight ? "text-slate-400" : "text-slate-500"}`}>{plan.period}</span>
@@ -409,7 +452,7 @@ export default function HomePage() {
               {plan.usd === 0 ? (
                 <Link
                   href="/admin"
-                  className="mt-8 w-full py-3 rounded-xl font-bold text-sm text-center bg-slate-100 hover:bg-slate-200 text-slate-900 transition-colors"
+                  className="mt-8 w-full py-3 rounded-md font-semibold text-sm text-center bg-slate-100 hover:bg-slate-200 text-slate-900 transition-colors"
                 >
                   Start Free
                 </Link>
@@ -424,10 +467,10 @@ export default function HomePage() {
                       tier: plan.tier,
                     })
                   }
-                  className={`mt-8 w-full py-3 rounded-xl font-bold text-sm transition-colors ${
+                  className={`mt-8 w-full py-3 rounded-md font-semibold text-sm transition-colors ${
                     plan.highlight
-                      ? "bg-indigo-600 hover:bg-indigo-500 text-white"
-                      : "bg-slate-900 hover:bg-indigo-700 text-white"
+                      ? "bg-[#5B5CEB] hover:bg-indigo-500 text-white"
+                      : "bg-[#0E172E] hover:bg-indigo-800 text-white"
                   }`}
                 >
                   Choose {plan.name}
@@ -440,7 +483,7 @@ export default function HomePage() {
 
       <footer className="mt-auto border-t border-slate-200 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
-          <div className="font-semibold text-slate-700">OnlineExamStation · Online Assessment &amp; Grading Platform</div>
+          <div className="font-semibold text-slate-700">OnlineExamStation · Assessment &amp; Grading Platform</div>
           <div className="flex items-center gap-5 font-semibold">
             <Link href="/admin" className="hover:text-slate-900">
               Admin Studio
